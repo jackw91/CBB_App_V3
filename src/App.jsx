@@ -7,6 +7,79 @@ const PROGRAM_DATA = JSON.parse(`{"trainingMaxes":{"maxes":{"squat":100,"bench":
 "Weeks 12-15":{"12":{"1":[{"exercise":"Competition Squat","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Squat","sets":6,"reps":5,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.65,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":3,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Pause Bench","sets":7,"reps":5,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.65,"lift":"bench"},{"exercise":"Barbell Overhead Press","sets":1,"reps":6,"tempo":"1.0.1","rest":120,"type":"rpe","label":"9RPE"},{"exercise":"Barbell Overhead Press","sets":1,"reps":6,"tempo":"1.0.1","rest":120,"type":"load_drop","label":"-5% Load Drop"}],"2":[{"exercise":"Competition Deadlift","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Deadlift","sets":6,"reps":5,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.65,"lift":"deadlift"},{"exercise":"2ct Pause Bench","sets":1,"reps":4,"tempo":"1.2.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"2ct Pause Bench","sets":2,"reps":4,"tempo":"1.2.1","rest":180,"type":"load_drop","label":"5% Load Drop"},{"exercise":"High Bar Squat","sets":3,"reps":4,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"}],"3":[{"exercise":"Pin Squat","sets":1,"reps":3,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pin Squat","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pin Squat","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Close Grip Bench","sets":1,"reps":3,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Close Grip Bench","sets":2,"reps":3,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Feet Up Bench","sets":1,"reps":5,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Feet Up Bench","sets":1,"reps":5,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}],"4":[{"exercise":"Pause Deadlift","sets":1,"reps":3,"tempo":"x","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pause Deadlift","sets":1,"reps":5,"tempo":"x","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pause Deadlift","sets":1,"reps":5,"tempo":"x","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Touch and Go Bench","sets":4,"reps":5,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"}]},"13":{"1":[{"exercise":"Competition Squat","sets":1,"reps":2,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Squat","sets":6,"reps":5,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.68,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Pause Bench","sets":7,"reps":5,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.68,"lift":"bench"},{"exercise":"Barbell Overhead Press","sets":1,"reps":7,"tempo":"1.0.1","rest":90,"type":"rpe","label":"9RPE"},{"exercise":"Barbell Overhead Press","sets":1,"reps":7,"tempo":"1.0.1","rest":90,"type":"load_drop","label":"-5% Load Drop"}],"2":[{"exercise":"Competition Deadlift","sets":1,"reps":2,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Deadlift","sets":6,"reps":5,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.68,"lift":"deadlift"},{"exercise":"2ct Pause Bench","sets":3,"reps":5,"tempo":"1.2.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"High Bar Squat","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"High Bar Squat","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"load_drop","label":"5% Load Drop"}],"3":[{"exercise":"Pin Squat","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pin Squat","sets":1,"reps":5,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pin Squat","sets":1,"reps":5,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Close Grip Bench","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Close Grip Bench","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Feet Up Bench","sets":1,"reps":6,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Feet Up Bench","sets":1,"reps":6,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}],"4":[{"exercise":"Pause Deadlift","sets":1,"reps":2,"tempo":"x","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pause Deadlift","sets":3,"reps":4,"tempo":"x","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Touch and Go Bench","sets":4,"reps":4,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"}]},"14":{"1":[{"exercise":"Competition Squat","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Squat","sets":4,"reps":4,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.72,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Competition Pause Bench","sets":5,"reps":4,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.72,"lift":"bench"},{"exercise":"Barbell Overhead Press","sets":3,"reps":6,"tempo":"1.0.1","rest":120,"type":"rpe","label":"8RPE"}],"2":[{"exercise":"Competition Deadlift","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Deadlift","sets":4,"reps":4,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.72,"lift":"deadlift"},{"exercise":"2ct Pause Bench","sets":1,"reps":2,"tempo":"1.2.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"2ct Pause Bench","sets":2,"reps":2,"tempo":"1.2.1","rest":180,"type":"load_drop","label":"5% Load Drop"},{"exercise":"High Bar Squat","sets":1,"reps":4,"tempo":"1.0.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"High Bar Squat","sets":2,"reps":4,"tempo":"1.0.1","rest":180,"type":"load_drop","label":"5% Load Drop"}],"3":[{"exercise":"Pin Squat","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pin Squat","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pin Squat","sets":1,"reps":2,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Close Grip Bench","sets":3,"reps":3,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Feet Up Bench","sets":1,"reps":3,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Feet Up Bench","sets":1,"reps":3,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}],"4":[{"exercise":"Pause Deadlift","sets":1,"reps":1,"tempo":"x","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pause Deadlift","sets":1,"reps":2,"tempo":"x","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pause Deadlift","sets":2,"reps":2,"tempo":"x","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Touch and Go Bench","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Touch and Go Bench","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}]},"15":{"1":[{"exercise":"Competition Squat","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Squat","sets":3,"reps":3,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.76,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Competition Pause Bench","sets":4,"reps":3,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.76,"lift":"bench"},{"exercise":"Barbell Overhead Press","sets":1,"reps":5,"tempo":"1.0.1","rest":90,"type":"rpe","label":"9RPE"},{"exercise":"Barbell Overhead Press","sets":1,"reps":5,"tempo":"1.0.1","rest":90,"type":"load_drop","label":"-5% Load Drop"}],"2":[{"exercise":"Competition Deadlift","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Competition Deadlift","sets":3,"reps":3,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.76,"lift":"deadlift"},{"exercise":"2ct Pause Bench","sets":3,"reps":4,"tempo":"1.2.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"High Bar Squat","sets":2,"reps":2,"tempo":"1.0.1","rest":180,"type":"rpe","label":"8RPE"}],"3":[{"exercise":"Pin Squat","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pin Squat","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pin Squat","sets":2,"reps":4,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Close Grip Bench","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Close Grip Bench","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Feet Up Bench","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Feet Up Bench","sets":1,"reps":4,"tempo":"1.1.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}],"4":[{"exercise":"Pause Deadlift","sets":1,"reps":1,"tempo":"x","rest":180,"type":"rpe","label":"8RPE"},{"exercise":"Pause Deadlift","sets":1,"reps":4,"tempo":"x","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Pause Deadlift","sets":2,"reps":4,"tempo":"x","rest":180,"type":"load_drop","label":"-5% Load Drop"},{"exercise":"Touch and Go Bench","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"rpe","label":"9RPE"},{"exercise":"Touch and Go Bench","sets":2,"reps":3,"tempo":"1.0.1","rest":180,"type":"load_drop","label":"-5% Load Drop"}]}}},
 "taper":{"5 Days from Competition":[{"exercise":"Competition Squat","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"opener","label":"Opener"},{"exercise":"Competition Squat","sets":3,"reps":2,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.82,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"opener","label":"Opener"},{"exercise":"Competition Pause Bench","sets":3,"reps":2,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.84,"lift":"bench"}],"4 Days from Competition":[{"exercise":"Competition Deadlift","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"opener","label":"Opener"},{"exercise":"Competition Deadlift","sets":2,"reps":2,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.82,"lift":"deadlift"},{"exercise":"Competition Pause Bench","sets":4,"reps":1,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.85,"lift":"bench"}],"3 Days From Competition":[{"exercise":"Competition Squat","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.85,"lift":"squat"},{"exercise":"Competition Squat","sets":2,"reps":2,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.78,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":1,"reps":1,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.85,"lift":"bench"},{"exercise":"Competition Pause Bench","sets":3,"reps":2,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.78,"lift":"bench"},{"exercise":"Competition Deadlift","sets":1,"reps":1,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.82,"lift":"deadlift"},{"exercise":"Competition Deadlift","sets":2,"reps":2,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.75,"lift":"deadlift"}],"2 Days From Competition":[{"exercise":"Competition Squat","sets":2,"reps":3,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.75,"lift":"squat"},{"exercise":"Competition Pause Bench","sets":3,"reps":3,"tempo":"1.1.1","rest":180,"type":"pct","pct":0.78,"lift":"bench"},{"exercise":"Competition Deadlift","sets":1,"reps":3,"tempo":"1.0.1","rest":180,"type":"pct","pct":0.75,"lift":"deadlift"}]}}`);
 
+/* ============================= BROGAINS POWERBUILDING PROGRAM ============================= */
+/* Percentages scale from each lift's Training Max (auto-regulated weekly via AMRAP).
+   Base default TMs: squat=150 kg (330.69 lb), bench=120 kg (264.55 lb), deadlift=170 kg (374.79 lb). */
+const PROGRAM_DATA_2 = (() => {
+  const COND = [{ exercise: "Conditioning", sets: 1, reps: "x", tempo: "x", rest: 60, type: "text", label: "Interval 30:240 · EMOM Carrying · Mobility Routine" }];
+  const day1Acc = (rackReps) => [
+    { exercise: "Spoto Press", sets: 2, reps: 8, rest: 120, type: "rpe", label: "8RPE" },
+    { exercise: "Dip", sets: 2, reps: 8, rest: 90, type: "rpe", label: "8RPE" },
+    { exercise: "High Rack Pull", sets: 2, reps: rackReps, rest: 120, type: "rpe", label: "7RPE" },
+    { exercise: "Wide Grip Seated Row", sets: 2, reps: 12, rest: 90, type: "rpe", label: "8RPE" },
+    { exercise: "Pull-Up (Wide Grip)", sets: 2, reps: 12, rest: 90, type: "rpe", label: "8RPE" },
+    { exercise: "Barbell Overhead Press", sets: 2, reps: 8, rest: 120, type: "rpe", label: "7RPE" },
+    { exercise: "Hammer Curl", sets: 2, reps: 10, rest: 60, type: "rpe", label: "7RPE" },
+  ];
+  const day2Acc = () => [
+    { exercise: "Speed Squat", sets: 2, reps: 3, rest: 120, type: "pct", pct: 0.60, lift: "squat" },
+    { exercise: "Romanian Deadlift", sets: 2, reps: 12, rest: 120, type: "rpe", label: "8RPE" },
+    { exercise: "Pause Deadlift", sets: 2, reps: 12, rest: 120, type: "rpe", label: "8RPE" },
+  ];
+  const dlDayAcc = () => [
+    { exercise: "Incline Press", sets: 3, reps: 5, rest: 120, type: "rpe", label: "8RPE" },
+    { exercise: "Chin-Up", sets: 2, reps: 8, rest: 90, type: "rpe", label: "9RPE" },
+    { exercise: "Barbell Curl", sets: 2, reps: 8, rest: 60, type: "rpe", label: "7RPE" },
+    { exercise: "Rear Delt Fly", sets: 2, reps: 15, rest: 60, type: "rpe", label: "8RPE" },
+  ];
+  const buildWeek = ({ hasDay3, dlDayKey, mainReps, mainPct, dlLead, benchSingle, benchVolReps, benchVolPct, pauseSets, squatSingle, squatVolSets, squatVolReps, squatVolPct, frontSets, frontPct, rackReps }) => {
+    const w = {
+      "1": [
+        { exercise: "Touch and Go Bench", sets: 3, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "bench" },
+        { exercise: "Touch and Go Bench", sets: 1, reps: "AMRAP", rest: 180, type: "amrap", pct: 0.74, lift: "bench" },
+        { exercise: "Speed Bench", sets: 2, reps: 3, rest: 120, type: "pct", pct: 0.60, lift: "bench" },
+        ...day1Acc(rackReps),
+      ],
+      "2": [
+        { exercise: "Competition Squat", sets: 3, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "squat" },
+        { exercise: "Competition Squat", sets: 1, reps: "AMRAP", rest: 180, type: "amrap", pct: 0.74, lift: "squat" },
+        ...day2Acc(),
+      ],
+    };
+    if (hasDay3) w["3"] = COND;
+    w[dlDayKey] = [
+      ...dlLead.map(([sets, reps, pct]) => ({ exercise: "Competition Deadlift", sets, reps, rest: 180, type: "pct", pct, lift: "deadlift" })),
+      { exercise: "Competition Deadlift", sets: 1, reps: "AMRAP", rest: 180, type: "amrap", pct: 0.74, lift: "deadlift" },
+      ...(benchSingle ? [{ exercise: "Touch and Go Bench", sets: 1, reps: 1, rest: 180, type: "pct", pct: 0.86, lift: "bench" }] : []),
+      { exercise: "Touch and Go Bench", sets: 3, reps: benchVolReps, rest: 150, type: "pct", pct: benchVolPct, lift: "bench" },
+      { exercise: "3ct Pause Bench", sets: pauseSets, reps: 1, tempo: "1.3.1", rest: 180, type: "pct", pct: 0.76, lift: "bench" },
+      ...dlDayAcc(),
+    ];
+    w["6"] = [
+      ...(squatSingle ? [{ exercise: "Competition Squat", sets: 1, reps: 1, rest: 180, type: "pct", pct: 0.86, lift: "squat" }] : []),
+      { exercise: "Competition Squat", sets: squatVolSets, reps: squatVolReps, rest: 180, type: "pct", pct: squatVolPct, lift: "squat" },
+      { exercise: "Front Squat", sets: frontSets, reps: 8, rest: 150, type: "pct", pct: frontPct, lift: "squat" },
+      { exercise: "Speed Deadlift", sets: 2, reps: 3, rest: 120, type: "pct", pct: 0.60, lift: "deadlift" },
+    ];
+    w["7"] = COND;
+    return w;
+  };
+  const volBase = { hasDay3: true, dlDayKey: "4", mainReps: 5, mainPct: 0.73, dlLead: [[1, 5, 0.73], [1, 4, 0.73]], benchSingle: true, benchVolReps: 8, benchVolPct: 0.60, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 8, squatVolPct: 0.60, frontSets: 3, frontPct: 0.48, rackReps: 7 };
+  const volW4 = { hasDay3: true, dlDayKey: "4", mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: false, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: false, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 3, frontPct: 0.50, rackReps: 7 };
+  const climbBase = { hasDay3: true, dlDayKey: "5", mainReps: 4, mainPct: 0.753, dlLead: [[1, 4, 0.753], [1, 3, 0.753]], benchSingle: true, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 4, frontPct: 0.50, rackReps: 7 };
+  const climbW8 = { hasDay3: true, dlDayKey: "5", mainReps: 3, mainPct: 0.78, dlLead: [[3, 3, 0.78]], benchSingle: false, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 1, squatSingle: false, squatVolSets: 4, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 7 };
+  const intBase = { hasDay3: false, dlDayKey: "4", mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: true, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 5 };
+  return {
+    trainingMaxes: { maxes: { squat: 330.69, bench: 264.55, deadlift: 374.79 }, round_to: 5 },
+    phases: {
+      "Volume (Weeks 1-4)": { "1": buildWeek(volBase), "2": buildWeek(volBase), "3": buildWeek(volBase), "4": buildWeek(volW4) },
+      "Climbing (Weeks 5-8)": { "5": buildWeek(climbBase), "6": buildWeek(climbBase), "7": buildWeek(climbBase), "8": buildWeek(climbW8) },
+      "Intensity (Weeks 9-10)": { "9": buildWeek(intBase), "10": buildWeek(intBase) },
+    },
+  };
+})();
+const PHASE_ORDER_2 = ["Volume (Weeks 1-4)", "Climbing (Weeks 5-8)", "Intensity (Weeks 9-10)"];
+
 const PHASE_ORDER = ["Weeks 1-4", "Weeks 5-8", "Weeks 9-11", "Weeks 12-15", "Taper Week"];
 const LIFT_META = {
   squat: { label: "Squat", color: "var(--cb-rust)" },
@@ -24,7 +97,7 @@ function inferLiftFromName(name) {
   if (n.includes("row")) return null; // e.g. "Seated Row (mimic bench movement)" is a row, not a bench press
   if (n.includes("squat")) return "squat";
   if (n.includes("deadlift")) return "deadlift";
-  if (n.includes("bench") || n.includes("board press") || n.includes("pin press") || (n.includes("close grip") && n.includes("press"))) return "bench";
+  if (n.includes("bench") || n.includes("spoto") || n.includes("board press") || n.includes("pin press") || (n.includes("close grip") && n.includes("press"))) return "bench";
   return null;
 }
 function resolveLift(entry) {
@@ -74,7 +147,7 @@ function displayToLb(value, unit) {
   return unit === "kg" ? kgToLb(Number(value)) : Number(value);
 }
 function calcRawLb(entry, maxesLb) {
-  if (entry.type !== "pct" || !entry.lift) return null;
+  if ((entry.type !== "pct" && entry.type !== "amrap") || !entry.lift) return null;
   const tm = Number(maxesLb[entry.lift]);
   if (!tm || !entry.pct) return null;
   return tm * entry.pct;
@@ -103,9 +176,12 @@ function prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg) {
   const r = entry.reps != null && !isNaN(Number(entry.reps)) ? Number(entry.reps) : null;
   let w = null;
   let rpe = null;
-  if (entry.type === "pct") {
+  if (entry.type === "pct" || entry.type === "amrap") {
     const raw = calcRawLb(entry, maxesLb);
     const disp = toDisplay(raw, unit, roundToLb, roundToKg);
+    w = disp != null ? displayToLb(disp, unit) : null;
+  } else if (entry.type === "abs" && entry.weight != null) {
+    const disp = toDisplay(kgToLb(entry.weight), unit, roundToLb, roundToKg);
     w = disp != null ? displayToLb(disp, unit) : null;
   } else if (entry.type === "rpe" && entry.label) {
     const m = entry.label.match(/(\d+(\.\d+)?)/);
@@ -138,6 +214,19 @@ function weekToPhase(week) {
   if (w === 16) return "Taper Week";
   return null;
 }
+function weekToPhase2(week) {
+  const w = Number(week);
+  if (w >= 1 && w <= 4) return "Volume (Weeks 1-4)";
+  if (w >= 5 && w <= 8) return "Climbing (Weeks 5-8)";
+  if (w >= 9 && w <= 10) return "Intensity (Weeks 9-10)";
+  return null;
+}
+function getEntriesAbs2(week, day) {
+  const w = Number(week);
+  const phase = weekToPhase2(w);
+  if (!phase) return [];
+  return PROGRAM_DATA_2.phases[phase]?.[String(w)]?.[String(day)] || [];
+}
 function getEntriesAbs(week, day) {
   const w = Number(week);
   if (w === 16) {
@@ -147,6 +236,42 @@ function getEntriesAbs(week, day) {
   const phase = weekToPhase(w);
   if (!phase) return [];
   return PROGRAM_DATA.phases[phase]?.[String(w)]?.[String(day)] || [];
+}
+const PROGRAMS = {
+  cbb_v1: {
+    id: "cbb_v1",
+    eyebrow: "Calgary Barbell",
+    title: "16-Week Program",
+    shortLabel: "CBB 16-Week",
+    archiveDefault: "Calgary Barbell 16-Week Program",
+    data: PROGRAM_DATA,
+    phaseOrder: PHASE_ORDER,
+    weeksCount: 16,
+    daysList: [1, 2, 3, 4],
+    hasTaper: true,
+    weekToPhase: weekToPhase,
+    getEntries: getEntriesAbs,
+  },
+  brogains_v1: {
+    id: "brogains_v1",
+    eyebrow: "Brogains Powerbuilding",
+    title: "10-Week Program",
+    shortLabel: "Brogains 10W",
+    archiveDefault: "Brogains 10-Week Program",
+    data: PROGRAM_DATA_2,
+    phaseOrder: PHASE_ORDER_2,
+    weeksCount: 10,
+    daysList: [1, 2, 3, 4, 5, 6, 7],
+    hasTaper: false,
+    weekToPhase: weekToPhase2,
+    getEntries: getEntriesAbs2,
+  },
+};
+function getProgramMeta(programId) {
+  return PROGRAMS[programId] || PROGRAMS.cbb_v1;
+}
+function getEntriesForProgram(programId, week, day) {
+  return getProgramMeta(programId).getEntries(week, day);
 }
 function sessionKey(week, day) {
   return `session:${week}:${day}`;
@@ -162,22 +287,26 @@ const EXERCISE_DESCRIPTIONS = {
   "Side Planks": "Seconds per side.",
   "Birddogs": "Reps per side.",
   "Pin Press": "Set pins at chest level.",
+  "Conditioning": "Interval 30:240, EMOM Carrying, and Mobility Routine.",
 };
 
-/* Every distinct exercise name that appears anywhere in the program,
-   walked in program order and de-duplicated, each tagged with the lift
-   it resolves to (if any) so the Exercises tab can show a LiftBadge. */
+/* Distinct exercises across both programs (deduplicated & tagged with which
+   programs include them so ExercisesView can filter/display cleanly). */
 function getAllExercises() {
   const seen = new Map();
-  for (const week of ALL_WEEKS) {
-    for (const day of ALL_DAYS) {
-      getEntriesAbs(week, day).forEach((entry) => {
-        if (!seen.has(entry.exercise)) {
-          seen.set(entry.exercise, { exercise: entry.exercise, lift: resolveLift(entry) });
-        }
-      });
+  Object.values(PROGRAMS).forEach((prog) => {
+    for (let week = 1; week <= prog.weeksCount; week++) {
+      for (const day of prog.daysList) {
+        prog.getEntries(week, day).forEach((entry) => {
+          if (!seen.has(entry.exercise)) {
+            seen.set(entry.exercise, { exercise: entry.exercise, lift: resolveLift(entry), programs: new Set([prog.id]) });
+          } else {
+            seen.get(entry.exercise).programs.add(prog.id);
+          }
+        });
+      }
     }
-  }
+  });
   return Array.from(seen.values()).sort((a, b) => a.exercise.localeCompare(b.exercise));
 }
 const ALL_EXERCISES = getAllExercises();
@@ -329,23 +458,28 @@ function isDayComplete(entries, session) {
    program in order (week 1 day 1 ... week 16 day 4). If nothing has been
    completed yet, that's week 1 day 1. Returns null once the whole program
    is finished. */
-function buildProgramSequence() {
+function buildProgramSequence(programId = "cbb_v1") {
+  const prog = getProgramMeta(programId);
   const sequence = [];
-  for (let w = 1; w <= 16; w++) {
-    for (let d = 1; d <= 4; d++) {
-      if (getEntriesAbs(w, d).length > 0) sequence.push({ week: w, day: d });
+  for (let w = 1; w <= prog.weeksCount; w++) {
+    for (const d of prog.daysList) {
+      if (prog.getEntries(w, d).length > 0) sequence.push({ week: w, day: d });
     }
   }
   return sequence;
 }
-const PROGRAM_SEQUENCE = buildProgramSequence();
+const PROGRAM_SEQUENCES = {
+  cbb_v1: buildProgramSequence("cbb_v1"),
+  brogains_v1: buildProgramSequence("brogains_v1"),
+};
 
-function computeNextWorkout(allSessions) {
-  const sequence = PROGRAM_SEQUENCE;
+function computeNextWorkout(allSessions, programId = "cbb_v1") {
+  const prog = getProgramMeta(programId);
+  const sequence = PROGRAM_SEQUENCES[prog.id] || PROGRAM_SEQUENCES.cbb_v1;
   let lastCompletedIndex = -1;
   sequence.forEach((pt, i) => {
     const session = allSessions[`${pt.week}:${pt.day}`];
-    if (session && isDayComplete(getEntriesAbs(pt.week, pt.day), session)) lastCompletedIndex = i;
+    if (session && isDayComplete(prog.getEntries(pt.week, pt.day), session)) lastCompletedIndex = i;
   });
   const nextIndex = lastCompletedIndex + 1;
   return nextIndex < sequence.length ? sequence[nextIndex] : null;
@@ -354,15 +488,15 @@ function computeNextWorkout(allSessions) {
 /* The all-time heaviest logged weight per exercise, scanning both live
    sessions and any archived programs — the single source of truth for the
    all-time PB badge. */
-function computeAllTimeBestWeights(allSessions, archives) {
+function computeAllTimeBestWeights(allSessions, archives, activeProgram = "cbb_v1") {
   const map = {};
-  const scanSessions = (sessionsMap) => {
+  const scanSessions = (sessionsMap, programId) => {
     for (const key of Object.keys(sessionsMap || {})) {
       const [weekStr, dayStr] = key.split(":");
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessionsMap[key];
-      const entries = getEntriesAbs(week, day);
+      const entries = getEntriesForProgram(programId, week, day);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         if (!log || log.w == null) return;
@@ -370,21 +504,21 @@ function computeAllTimeBestWeights(allSessions, archives) {
       });
     }
   };
-  scanSessions(allSessions);
-  (archives || []).forEach((archive) => scanSessions(archive.sessions || {}));
+  scanSessions(allSessions, activeProgram);
+  (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.settings?.activeProgram || "cbb_v1"));
   return map;
 }
 
 /* The heaviest logged weight per exercise within the current (live) program
    only — used for the current-program PB gold medal badge. */
-function computeCurrentProgramBestWeights(allSessions) {
+function computeCurrentProgramBestWeights(allSessions, activeProgram = "cbb_v1") {
   const map = {};
   for (const key of Object.keys(allSessions || {})) {
     const [weekStr, dayStr] = key.split(":");
     const week = Number(weekStr);
     const day = Number(dayStr);
     const session = allSessions[key];
-    const entries = getEntriesAbs(week, day);
+    const entries = getEntriesForProgram(activeProgram, week, day);
     entries.forEach((entry, idx) => {
       const log = session.logs?.[idx];
       if (!log || log.w == null) return;
@@ -596,11 +730,56 @@ function LoadDisplay({ entry, maxesLb, unit, roundToLb, roundToKg, barType, show
       </div>
     );
   }
+  if (entry.type === "abs") {
+    const rawLb = entry.weight != null ? kgToLb(entry.weight) : null;
+    const w = rawLb != null ? toDisplay(rawLb, unit, roundToLb, roundToKg) : null;
+    const plates = w && showPlates ? platesPerSide(w, unit, barType) : [];
+    return (
+      <div style={{ textAlign: "right", marginLeft: "auto" }}>
+        <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 600, color: "var(--cb-text-primary)" }}>
+          {w != null ? `${w}` : "—"}
+          <span style={{ fontSize: 12, color: "var(--cb-text-muted-2)", marginLeft: 4, fontFamily: "'IBM Plex Mono', monospace" }}>
+            {unitLabel(unit)}
+          </span>
+        </div>
+        {plates.length > 0 && (
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "var(--cb-text-faint)", marginTop: 2 }}>
+            {plates.join(" / ")} <span style={{ opacity: 0.6 }}>per side</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (entry.type === "amrap") {
+    const raw = entry.pct != null ? calcRawLb(entry, maxesLb) : (entry.weight != null ? kgToLb(entry.weight) : null);
+    const w = raw != null ? toDisplay(raw, unit, roundToLb, roundToKg) : null;
+    const plates = w && showPlates ? platesPerSide(w, unit, barType) : [];
+    return (
+      <div style={{ textAlign: "right", marginLeft: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "flex-end" }}>
+          <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 12, fontWeight: 700, color: "var(--cb-gold)", textTransform: "uppercase", letterSpacing: "0.06em", border: "1px solid var(--cb-gold)", borderRadius: 4, padding: "2px 7px" }}>
+            AMRAP
+          </span>
+          {w != null && (
+            <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 600, color: "var(--cb-text-primary)" }}>
+              {w}
+              <span style={{ fontSize: 12, color: "var(--cb-text-muted-2)", marginLeft: 4, fontFamily: "'IBM Plex Mono', monospace" }}>
+                {unitLabel(unit)}{entry.pct ? ` · ${Math.round(entry.pct * 100)}%` : ""}
+              </span>
+            </span>
+          )}
+        </div>
+        {plates.length > 0 && (
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "var(--cb-text-faint)", marginTop: 2 }}>
+            {plates.join(" / ")} <span style={{ opacity: 0.6 }}>per side</span>
+          </div>
+        )}
+      </div>
+    );
+  }
   return null;
 }
-
-/* small numeric input used in the log-expand panel */
-function LogField({ label, value, onChange, step, placeholder, min, max }) {
+function LogField({ label, value, onChange, onBlur, step, placeholder, min, max }) {
   const handleChange = (raw) => {
     if (raw === "") {
       onChange(null);
@@ -628,6 +807,7 @@ function LogField({ label, value, onChange, step, placeholder, min, max }) {
         value={value ?? ""}
         placeholder={placeholder || "-"}
         onChange={(e) => handleChange(e.target.value)}
+        onBlur={onBlur}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
@@ -654,13 +834,14 @@ function verdictFor(entry, log, unit, roundToLb, roundToKg) {
   return { text: "Missed", color: "var(--cb-rust)" };
 }
 
-function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, expanded, onToggleExpand, maxesLb, unit, roundToLb, roundToKg, barType, onOpenHistory, onViewInExercises, currentProgramBestLb, allTimeBestLb }) {
+function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, expanded, onToggleExpand, maxesLb, unit, roundToLb, roundToKg, barType, onOpenHistory, onViewInExercises, currentProgramBestLb, allTimeBestLb, onTriggerAmrap }) {
   const verdict = verdictFor(entry, log, unit, roundToLb, roundToKg);
   const prescribed = prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg);
   const matched = isMatchPrescribed(entry, log, prescribed);
   const totalSets = setStates.length;
   const doneCount = setStates.filter(Boolean).length;
   const done = totalSets > 0 && doneCount === totalSets;
+  const isAmrap = entry.type === "amrap";
 
   /* Determine which PB badge (if any) to show. All-time supersedes current. */
   const isAllTimePB = log.w != null && allTimeBestLb != null && log.w >= allTimeBestLb;
@@ -673,7 +854,7 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
         className="cb-row"
         style={{
           padding: "14px 16px",
-          borderLeft: done ? "3px solid var(--cb-green)" : "3px solid transparent",
+          borderLeft: done ? "3px solid var(--cb-green)" : isAmrap ? "3px solid var(--cb-gold)" : "3px solid transparent",
           transition: "border-color 0.15s ease",
           position: "relative",
         }}
@@ -767,7 +948,7 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
                 width: 29,
                 height: 29,
                 borderRadius: 5,
-                border: `2px solid ${checked ? (done ? "var(--cb-green)" : "var(--cb-accent)") : "var(--cb-border-muted)"}`,
+                border: `2px solid ${checked ? (done ? "var(--cb-green)" : "var(--cb-accent)") : isAmrap ? "var(--cb-gold)" : "var(--cb-border-muted)"}`,
                 background: checked ? (done ? "var(--cb-green)" : "var(--cb-accent)") : "transparent",
                 display: "flex",
                 alignItems: "center",
@@ -889,9 +1070,45 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
           )}
           <div style={{ display: "flex", gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}>
             <LogField label={`Weight (${unitLabel(unit)})`} value={log.w == null ? null : lbToDisplayRaw(log.w, unit)} onChange={(v) => onLogChange(idx, { ...log, w: displayToLb(v, unit) })} step={unit === "kg" ? 1.25 : 2.5} min={0} />
-            <LogField label="Reps" value={log.r} onChange={(v) => onLogChange(idx, { ...log, r: v })} step={1} min={1} max={50} />
+            <LogField
+              label="Reps"
+              value={log.r}
+              onChange={(v) => {
+                const nextW = log.w == null && isAmrap && prescribed.w != null ? prescribed.w : log.w;
+                onLogChange(idx, { ...log, w: nextW, r: v });
+              }}
+              onBlur={() => {
+                if (isAmrap && done && log.r > 0 && onTriggerAmrap) {
+                  onTriggerAmrap(idx, { ...log, w: log.w ?? prescribed.w });
+                }
+              }}
+              step={1}
+              min={1}
+              max={50}
+            />
             <LogField label="RPE" value={log.rpe} onChange={(v) => onLogChange(idx, { ...log, rpe: v })} step={0.5} min={1} max={10} />
           </div>
+          {isAmrap && log.r > 0 && onTriggerAmrap && (
+            <button
+              onClick={() => onTriggerAmrap(idx, { ...log, w: log.w ?? prescribed.w })}
+              style={{
+                padding: "9px 12px",
+                background: "rgba(224,164,88,0.14)",
+                border: "1px solid var(--cb-gold)",
+                borderRadius: 5,
+                color: "var(--cb-gold)",
+                fontFamily: "'Oswald', sans-serif",
+                fontWeight: 600,
+                fontSize: 12,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                cursor: "pointer",
+                alignSelf: "flex-start",
+              }}
+            >
+              Calculate &amp; Update Training Max →
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -925,7 +1142,100 @@ function NotesBox({ value, onChange }) {
   );
 }
 
-function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, onChange, open, onClose, onExportBackup, onImportFile, onArchive }) {
+/* ============================= AMRAP RESULT MODAL ============================= */
+function AMRAPResultModal({ lift, weightLb, reps, currentTMLb, unit, roundToKg, roundToLb, onApply, onDismiss }) {
+  const stepDisplay = unit === "kg" ? (roundToKg || 2.5) : (roundToLb || 5);
+  const stepLb = displayToLb(stepDisplay, unit);
+  const e1rmLb = epleyE1rmLb(weightLb, reps);
+  const currentNumLb = Number(currentTMLb) || 0;
+  const maxIncreaseLb = kgToLb(7.5);
+
+  let proposedTMLb = e1rmLb != null ? Math.min(e1rmLb, currentNumLb + maxIncreaseLb) : currentNumLb;
+  proposedTMLb = Math.max(proposedTMLb, currentNumLb);
+  if (unit === "kg") {
+    proposedTMLb = kgToLb(roundToIncrement(lbToKg(proposedTMLb), stepDisplay));
+  } else {
+    proposedTMLb = roundToIncrement(proposedTMLb, stepDisplay);
+  }
+
+  const [adjustedTMLb, setAdjustedTMLb] = useState(proposedTMLb);
+  const adjustedDisp = lbToDisplayRaw(adjustedTMLb, unit);
+  const currentDisp = lbToDisplayRaw(currentNumLb, unit);
+  const deltaDisp = Math.round(((adjustedDisp ?? 0) - (currentDisp ?? 0)) * 10) / 10;
+  const e1rmDisplay = e1rmLb != null ? Math.round(unit === "kg" ? lbToKg(e1rmLb) : e1rmLb) : "—";
+  const weightDisplay = lbToDisplayRaw(weightLb, unit);
+  const liftLabel = LIFT_META[lift]?.label || lift;
+
+  const nudge = (dir) => {
+    setAdjustedTMLb((prev) => {
+      const next = Math.max(0, prev + dir * stepLb);
+      return unit === "kg"
+        ? kgToLb(roundToIncrement(lbToKg(next), stepDisplay))
+        : roundToIncrement(next, stepDisplay);
+    });
+  };
+
+  return (
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+      onClick={onDismiss}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{ background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 10, width: "100%", maxWidth: 360, padding: 24, boxShadow: "0 24px 60px rgba(0,0,0,0.7)" }}
+      >
+        <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.18em", color: "var(--cb-gold)", marginBottom: 4 }}>AMRAP Complete</div>
+        <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 20, fontWeight: 700, color: "var(--cb-text-primary)", marginBottom: 18 }}>{liftLabel} Training Max</div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 20 }}>
+          {[
+            { label: "Weight", value: `${weightDisplay ?? "—"} ${unitLabel(unit)}` },
+            { label: "Reps", value: String(reps) },
+            { label: "E1RM", value: `${e1rmDisplay} ${unitLabel(unit)}` },
+          ].map(({ label, value }) => (
+            <div key={label} style={{ textAlign: "center", background: "var(--cb-surface-2)", borderRadius: 6, padding: "10px 6px" }}>
+              <div style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>{label}</div>
+              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: "var(--cb-accent)" }}>{value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginBottom: 22 }}>
+          <div style={{ fontSize: 11, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-muted)", marginBottom: 10 }}>New Training Max</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button
+              onClick={() => nudge(-1)}
+              style={{ width: 38, height: 38, borderRadius: 6, border: "1px solid var(--cb-border-strong)", background: "transparent", color: "var(--cb-text-muted)", fontSize: 22, lineHeight: 1, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+            >−</button>
+            <div style={{ flex: 1, textAlign: "center" }}>
+              <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 30, fontWeight: 700, color: "var(--cb-gold)" }}>{adjustedDisp} {unitLabel(unit)}</div>
+              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, marginTop: 3, color: deltaDisp > 0 ? "var(--cb-green-light)" : deltaDisp < 0 ? "var(--cb-rust)" : "var(--cb-text-faint)" }}>
+                {deltaDisp > 0 ? "+" : ""}{deltaDisp} {unitLabel(unit)} from {currentDisp} {unitLabel(unit)}
+              </div>
+            </div>
+            <button
+              onClick={() => nudge(1)}
+              style={{ width: 38, height: 38, borderRadius: 6, border: "1px solid var(--cb-border-strong)", background: "transparent", color: "var(--cb-text-muted)", fontSize: 22, lineHeight: 1, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+            >+</button>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            onClick={onDismiss}
+            style={{ flex: 1, padding: "13px 0", background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", cursor: "pointer" }}
+          >Keep Current</button>
+          <button
+            onClick={() => onApply(Math.round(adjustedTMLb * 100) / 100)}
+            style={{ flex: 1, padding: "13px 0", background: "var(--cb-gold)", border: "none", borderRadius: 5, color: "#1c1a17", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", cursor: "pointer" }}
+          >Apply</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, onChange, open, onClose, onExportBackup, onImportFile, onArchive, activeProgram, onSwitchProgram }) {
   if (!open) return null;
   const fileInputRef = useRef(null);
   const displayMax = (lift) => {
@@ -953,6 +1263,34 @@ function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate
       }}
     >
       <div className="cb-scroll-pane" style={{ flex: 1, overflowY: "auto", padding: 18 }}>
+      {/* ---- Program Selector ---- */}
+      <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid var(--cb-border-strong)" }}>
+        <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)", display: "block", marginBottom: 8 }}>Active Program</label>
+        <div style={{ display: "flex", border: "1px solid var(--cb-border-strong)", borderRadius: 3, overflow: "hidden" }}>
+          {[
+            { key: "cbb_v1", label: "CBB 16-Week" },
+            { key: "brogains_v1", label: "Brogains 10W" },
+          ].map((p) => (
+            <button
+              key={p.key}
+              onClick={() => { if (activeProgram !== p.key && onSwitchProgram) onSwitchProgram(p.key); }}
+              style={{
+                flex: 1,
+                padding: "10px 6px",
+                fontSize: 11,
+                fontFamily: "'Oswald', sans-serif",
+                fontWeight: 600,
+                background: activeProgram === p.key ? "var(--cb-accent)" : "transparent",
+                color: activeProgram === p.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted-2)",
+                border: "none",
+                cursor: "pointer",
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+              }}
+            >{p.label}</button>
+          ))}
+        </div>
+      </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid var(--cb-border-strong)" }}>
         <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)" }}>Theme</label>
         <div style={{ display: "flex", border: "1px solid var(--cb-border-strong)", borderRadius: 3, overflow: "hidden" }}>
@@ -1428,12 +1766,13 @@ function WorkoutCompleteOverlay({ label, onBackToOverview, onDismiss }) {
 }
 
 /* ============================= WEEK OVERVIEW (main page) ============================= */
-function WeekOverview({ week, allSessions, nextWorkout, maxesLb, unit, roundToLb, roundToKg, barType, onJumpToDay, onPrevWeek, onNextWeek }) {
-  const isTaperWeek = Number(week) === 16;
+function WeekOverview({ week, activeProgram = "cbb_v1", allSessions, nextWorkout, maxesLb, unit, roundToLb, roundToKg, barType, onJumpToDay, onPrevWeek, onNextWeek }) {
+  const prog = getProgramMeta(activeProgram);
+  const isTaperWeek = prog.hasTaper && Number(week) === 16;
   const dayLabels = isTaperWeek
     ? TAPER_LABELS_SORTED.map((l, i) => ({ day: i + 1, label: l.replace(/ from Competition/i, "") }))
-    : ALL_DAYS.map((d) => ({ day: d, label: `Day ${d}` }));
-  const phaseName = weekToPhase(week);
+    : prog.daysList.map((d) => ({ day: d, label: `Day ${d}` }));
+  const phaseName = prog.weekToPhase(week);
   const heading = isTaperWeek ? "Taper Week" : `Week ${week}`;
 
   const [expandedDays, setExpandedDays] = useState(() => new Set());
@@ -1476,8 +1815,8 @@ function WeekOverview({ week, allSessions, nextWorkout, maxesLb, unit, roundToLb
           </div>
           <button
             onClick={onNextWeek}
-            disabled={Number(week) >= 16}
-            style={{ background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 6, color: Number(week) >= 16 ? "var(--cb-border-strong)" : "var(--cb-text-secondary)", padding: "10px 16px", fontSize: 20, lineHeight: 1, cursor: Number(week) >= 16 ? "default" : "pointer" }}
+            disabled={Number(week) >= prog.weeksCount}
+            style={{ background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 6, color: Number(week) >= prog.weeksCount ? "var(--cb-border-strong)" : "var(--cb-text-secondary)", padding: "10px 16px", fontSize: 20, lineHeight: 1, cursor: Number(week) >= prog.weeksCount ? "default" : "pointer" }}
           >
             ›
           </button>
@@ -1487,7 +1826,7 @@ function WeekOverview({ week, allSessions, nextWorkout, maxesLb, unit, roundToLb
       <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, paddingTop: 16, paddingBottom: 140 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {dayLabels.map(({ day, label }) => {
-          const entries = getEntriesAbs(week, day);
+          const entries = prog.getEntries(week, day);
           if (entries.length === 0) return null;
           const session = allSessions[`${week}:${day}`] || EMPTY_SESSION();
           const complete = isDayComplete(entries, session);
@@ -1786,7 +2125,7 @@ function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb 
   );
 }
 
-function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, archives, startDate, unit, loadingData }) {
+function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, archives, activeProgram = "cbb_v1", startDate, unit, loadingData }) {
   const [search, setSearch] = useState(() => initialSearch || "");
   const [collapsedGroups, setCollapsedGroups] = useState(() => new Set(EXERCISE_GROUP_ORDER.map((g) => g.key)));
 
@@ -1811,9 +2150,9 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
      weight, best E1RM, and the full chronological history for the chart.
      Restricted to sessions on/after the entered program start date, when set. */
   /* All-time best: scans live sessions + all archived programs */
-  const allTimeBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives), [allSessions, archives]);
+  const allTimeBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
   /* Current-program best: live sessions only */
-  const currentProgramBestWeightLb = useMemo(() => computeCurrentProgramBestWeights(allSessions), [allSessions]);
+  const currentProgramBestWeightLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram), [allSessions, activeProgram]);
 
   const statsByExercise = useMemo(() => {
     const map = {};
@@ -1830,13 +2169,13 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
     /* Helper: scan one sessions map into the stats map.
        archiveLabel is shown in history entries so you can tell which
        program a set came from (null = current live program). */
-    const scanSessions = (sessionsMap, archiveLabel) => {
+    const scanSessions = (sessionsMap, archiveLabel, programId) => {
       for (const key of Object.keys(sessionsMap || {})) {
         const [weekStr, dayStr] = key.split(":");
         const week = Number(weekStr);
         const day = Number(dayStr);
         const session = sessionsMap[key];
-        const entries = getEntriesAbs(week, day);
+        const entries = getEntriesForProgram(programId, week, day);
         entries.forEach((entry, idx) => {
           const stat = map[entry.exercise];
           if (!stat) return;
@@ -1853,8 +2192,8 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
     };
 
     /* Scan archived programs first (oldest → newest), then the live program */
-    (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.name));
-    scanSessions(allSessions, null);
+    (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.name, archive.settings?.activeProgram || "cbb_v1"));
+    scanSessions(allSessions, null, activeProgram);
 
     Object.values(map).forEach((s) => s.history.sort((a, b) => {
       /* Sort by calendar date when available, otherwise by week/day */
@@ -1862,15 +2201,18 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
       return a.week - b.week || a.day - b.day;
     }));
     return map;
-  }, [allSessions, archives, startDate, currentProgramBestWeightLb]);
+  }, [allSessions, archives, activeProgram, startDate, currentProgramBestWeightLb]);
 
   const visibleExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ALL_EXERCISES.filter(({ exercise }) => {
+    return ALL_EXERCISES.filter(({ exercise, programs }) => {
+      const inActive = programs.has(activeProgram);
+      const hasHistory = (statsByExercise[exercise]?.timesPerformed || 0) > 0;
+      if (!inActive && !hasHistory) return false;
       if (q && !exercise.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [search]);
+  }, [search, activeProgram, statsByExercise]);
 
   const groups = useMemo(() => {
     const byKey = { squat: [], bench: [], deadlift: [], none: [] };
@@ -2143,16 +2485,20 @@ function PRSection({ prData, unit, archives }) {
 }
 
 /* ============================= INSIGHTS (E1RM CHART + HEATMAP) ============================= */
-function InsightsView({ unit, sessions, archives, loadingData }) {
+function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", loadingData }) {
+  const prog = getProgramMeta(activeProgram);
+  const weeksList = useMemo(() => Array.from({ length: prog.weeksCount }, (_, i) => i + 1), [prog.weeksCount]);
+
   const chartData = useMemo(() => {
     const perWeek = {}; // week -> {squat, bench, deadlift}
-    for (let w = 1; w <= 16; w++) perWeek[w] = { week: w };
+    for (const w of weeksList) perWeek[w] = { week: w };
     for (const key of Object.keys(sessions)) {
       const [weekStr, dayStr] = key.split(":");
       const week = Number(weekStr);
       const day = Number(dayStr);
+      if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = getEntriesAbs(week, day);
+      const entries = prog.getEntries(week, day);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2165,17 +2511,18 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
       });
     }
     return Object.values(perWeek);
-  }, [sessions, unit]);
+  }, [sessions, unit, prog, weeksList]);
 
   const tonnageData = useMemo(() => {
     const perWeek = {}; // week -> {squat, bench, deadlift} tonnage totals
-    for (let w = 1; w <= 16; w++) perWeek[w] = { week: w, squat: 0, bench: 0, deadlift: 0 };
+    for (const w of weeksList) perWeek[w] = { week: w, squat: 0, bench: 0, deadlift: 0 };
     for (const key of Object.keys(sessions)) {
       const [weekStr, dayStr] = key.split(":");
       const week = Number(weekStr);
       const day = Number(dayStr);
+      if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = getEntriesAbs(week, day);
+      const entries = prog.getEntries(week, day);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2193,14 +2540,14 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
       bench: Math.round(w.bench) || null,
       deadlift: Math.round(w.deadlift) || null,
     }));
-  }, [sessions, unit]);
+  }, [sessions, unit, prog, weeksList]);
 
   const prData = useMemo(() => {
     /* Build a flat chronological history of best weight + e1rm per session,
        per lift — scanning archives first (oldest → newest), then live sessions.
        Each point gets a short label for the x-axis. */
     const perWeek = {};
-    for (let w = 1; w <= 16; w++) perWeek[w] = { week: w };
+    for (const w of weeksList) perWeek[w] = { week: w };
     const best = {
       squat:    { e1rm: 0, weight: 0 },
       bench:    { e1rm: 0, weight: 0 },
@@ -2210,8 +2557,9 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
       const [weekStr, dayStr] = key.split(":");
       const week = Number(weekStr);
       const day  = Number(dayStr);
+      if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = getEntriesAbs(week, day);
+      const entries = prog.getEntries(week, day);
       entries.forEach((entry, idx) => {
         const log  = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2236,7 +2584,7 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
 
     /* All-time history: one chronological data point per unique date×lift,
        collapsing all sets on the same calendar date to the best of that day. */
-    const buildHistory = (sessionsMap, labelPrefix) => {
+    const buildHistory = (sessionsMap, labelPrefix, programId) => {
       const byDate = {}; // date -> { squat_e1rm, squat_weight, ... }
       for (const key of Object.keys(sessionsMap || {})) {
         const [weekStr, dayStr] = key.split(":");
@@ -2245,7 +2593,7 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
         const session = sessionsMap[key];
         const dateKey = session.date || `${labelPrefix}W${week}D${day}`;
         if (!byDate[dateKey]) byDate[dateKey] = { date: dateKey };
-        const entries = getEntriesAbs(week, day);
+        const entries = getEntriesForProgram(programId, week, day);
         entries.forEach((entry, idx) => {
           const log  = session.logs?.[idx];
           const lift = resolveLift(entry);
@@ -2271,10 +2619,10 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
     /* Merge archive history + live history into one sorted array */
     const allByDate = {};
     (archives || []).forEach((archive) => {
-      const archiveDates = buildHistory(archive.sessions || {}, archive.name.slice(0, 8));
+      const archiveDates = buildHistory(archive.sessions || {}, archive.name.slice(0, 8), archive.settings?.activeProgram || "cbb_v1");
       Object.assign(allByDate, archiveDates);
     });
-    const liveDates = buildHistory(sessions, "");
+    const liveDates = buildHistory(sessions, "", activeProgram);
     Object.assign(allByDate, liveDates);
     const allTimeSeries = Object.values(allByDate).sort((a, b) => (a.date < b.date ? -1 : 1));
 
@@ -2292,13 +2640,13 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
     });
 
     return { series: Object.values(perWeek), best, allTimeSeries, allTimeBest };
-  }, [sessions, archives, unit]);
+  }, [sessions, archives, unit, prog, weeksList, activeProgram]);
 
   const heatmapCells = useMemo(() => {
     const cells = [];
-    for (const week of ALL_WEEKS) {
-      for (let day = 1; day <= 4; day++) {
-        const entries = getEntriesAbs(week, day);
+    for (const week of weeksList) {
+      for (const day of prog.daysList) {
+        const entries = prog.getEntries(week, day);
         const session = sessions[`${week}:${day}`];
         let total = 0;
         let done = 0;
@@ -2311,7 +2659,7 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
       }
     }
     return cells;
-  }, [sessions]);
+  }, [sessions, prog, weeksList]);
 
   const hasAnyE1rm = chartData.some((d) => d.squat || d.bench || d.deadlift);
   const hasAnyPR = Object.values(prData.allTimeBest).some((b) => b.e1rm > 0 || b.weight > 0);
@@ -2385,19 +2733,19 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
         {loadingData ? (
           <div style={{ color: "var(--cb-text-faint)", fontSize: 13 }}>Loading…</div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "40px repeat(4, 1fr)", gap: 4, maxWidth: 420 }}>
+          <div style={{ display: "grid", gridTemplateColumns: `40px repeat(${prog.daysList.length}, 1fr)`, gap: 4, maxWidth: prog.daysList.length > 4 ? 460 : 420 }}>
             <div />
-            {ALL_DAYS.map((d) => (
+            {prog.daysList.map((d) => (
               <div key={d} style={{ textAlign: "center", fontSize: 10, color: "var(--cb-text-faint)", fontFamily: "'IBM Plex Mono', monospace" }}>
                 D{d}
               </div>
             ))}
-            {ALL_WEEKS.map((week) => (
+            {weeksList.map((week) => (
               <React.Fragment key={week}>
                 <div style={{ fontSize: 10, color: "var(--cb-text-faint)", fontFamily: "'IBM Plex Mono', monospace", display: "flex", alignItems: "center" }}>
-                  {week === 16 ? "Tp" : `W${week}`}
+                  {prog.hasTaper && week === 16 ? "Tp" : `W${week}`}
                 </div>
-                {ALL_DAYS.map((day) => {
+                {prog.daysList.map((day) => {
                   const cell = heatmapCells.find((c) => c.week === week && c.day === day);
                   const empty = !cell || cell.total === 0;
                   const alpha = empty ? 0 : 0.18 + cell.pct * 0.72;
@@ -2424,7 +2772,7 @@ function InsightsView({ unit, sessions, archives, loadingData }) {
 }
 
 /* ============================= EXERCISE HISTORY DRILL-DOWN ============================= */
-function ExerciseHistoryModal({ exercise, sessions, unit, onClose }) {
+function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", unit, onClose }) {
   const rows = useMemo(() => {
     const out = [];
     for (const key of Object.keys(sessions)) {
@@ -2432,7 +2780,7 @@ function ExerciseHistoryModal({ exercise, sessions, unit, onClose }) {
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessions[key];
-      const entries = getEntriesAbs(week, day);
+      const entries = getEntriesForProgram(activeProgram, week, day);
       entries.forEach((entry, idx) => {
         if (entry.exercise !== exercise) return;
         const log = session.logs?.[idx];
@@ -2444,7 +2792,7 @@ function ExerciseHistoryModal({ exercise, sessions, unit, onClose }) {
     }
     out.sort((a, b) => a.week - b.week || a.day - b.day);
     return out;
-  }, [exercise, sessions]);
+  }, [exercise, sessions, activeProgram]);
 
   const lift = rows.length ? resolveLift(rows[0].entry) : null;
   let bestWeight = 0;
@@ -2690,10 +3038,12 @@ function CalendarView({ sessions, loadingData, onJumpToSession }) {
 /* ============================= MAIN APP ============================= */
 export default function CalgaryBarbellApp() {
   const [mode, setMode] = useState("overview"); // overview | log | calendar | insights | exercises
+  const [activeProgram, setActiveProgram] = useState("cbb_v1"); // "cbb_v1" | "brogains_v1"
   const [phase, setPhase] = useState("Weeks 1-4");
   const [week, setWeek] = useState("1");
   const [day, setDay] = useState("1");
   const [taperLabel, setTaperLabel] = useState(TAPER_LABELS_SORTED[0]);
+  const [amrapModal, setAmrapModal] = useState(null); // { lift, weightKg, reps }
 
   const [maxesLb, setMaxesLb] = useState(PROGRAM_DATA.trainingMaxes.maxes);
   const [roundToLb, setRoundToLb] = useState(PROGRAM_DATA.trainingMaxes.round_to || 5);
@@ -2728,24 +3078,31 @@ export default function CalgaryBarbellApp() {
   const [pendingExerciseSearch, setPendingExerciseSearch] = useState(""); // seeds the Exercises tab search box when linked from the Log tab
   const didInitialJump = useRef(false);
 
-  const nextWorkout = useMemo(() => computeNextWorkout(allSessions), [allSessions]);
+  const prog = getProgramMeta(activeProgram);
+  const programSequence = PROGRAM_SEQUENCES[prog.id] || PROGRAM_SEQUENCES.cbb_v1;
+  const nextWorkout = useMemo(() => computeNextWorkout(allSessions, activeProgram), [allSessions, activeProgram]);
 
   /* All-time heaviest logged weight per exercise — scans live sessions AND all archives.
      Used to flag a set in the Log tab as an all-time PB the moment it ties or beats it. */
-  const exerciseBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives), [allSessions, archives]);
+  const exerciseBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
   /* Current-program heaviest — live sessions only. Used for the current-program gold medal. */
-  const exerciseCurrentProgramBestLb = useMemo(() => computeCurrentProgramBestWeights(allSessions), [allSessions]);
+  const exerciseCurrentProgramBestLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram), [allSessions, activeProgram]);
 
-  const isTaper = phase === "Taper Week";
+  const isTaper = prog.hasTaper && phase === "Taper Week";
   const absWeek = isTaper ? 16 : Number(week);
   const absDay = isTaper ? TAPER_LABELS_SORTED.indexOf(taperLabel) + 1 : Number(day);
-  const entries = getEntriesAbs(absWeek, absDay);
+  const entries = prog.getEntries(absWeek, absDay);
   const skey = sessionKey(absWeek, absDay);
 
-  /* ---- load settings once ---- */
+  /* ---- load settings & session history together so initial jump knows activeProgram ---- */
   useEffect(() => {
     (async () => {
-      const saved = await storageGet("settings", null);
+      const [saved, map, savedArchives] = await Promise.all([
+        storageGet("settings", null),
+        loadAllSessions(),
+        loadArchives(),
+      ]);
+      let loadedProgram = "cbb_v1";
       if (saved) {
         if (saved.maxesLb) setMaxesLb(saved.maxesLb);
         if (saved.roundToLb) setRoundToLb(saved.roundToLb);
@@ -2754,9 +3111,11 @@ export default function CalgaryBarbellApp() {
         if (saved.barType) setBarType(saved.barType);
         if (saved.startDate) setStartDate(saved.startDate);
         if (saved.theme) setTheme(saved.theme);
+        if (saved.activeProgram && PROGRAMS[saved.activeProgram]) {
+          loadedProgram = saved.activeProgram;
+          setActiveProgram(loadedProgram);
+        }
       } else if (typeof window !== "undefined" && window.matchMedia) {
-        // No saved preference yet — match the device's system theme once,
-        // rather than always defaulting to dark.
         try {
           if (window.matchMedia("(prefers-color-scheme: light)").matches) setTheme("light");
         } catch (e) {
@@ -2764,34 +3123,35 @@ export default function CalgaryBarbellApp() {
         }
       }
       setSettingsLoaded(true);
-    })();
-  }, []);
-  useEffect(() => {
-    if (!settingsLoaded) return;
-    storageSet("settings", { maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme });
-  }, [maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, settingsLoaded]);
-
-  /* ---- load the whole program's session history once, for Insights / Calendar / drill-down ---- */
-  useEffect(() => {
-    (async () => {
-      const [map, savedArchives] = await Promise.all([loadAllSessions(), loadArchives()]);
       setAllSessions(map);
       setArchives(savedArchives || []);
       setLoadingHistory(false);
       if (!didInitialJump.current) {
         didInitialJump.current = true;
-        const next = computeNextWorkout(map);
+        const loadedProg = getProgramMeta(loadedProgram);
+        const next = computeNextWorkout(map, loadedProgram);
         if (next) {
-          const targetPhase = weekToPhase(next.week);
+          const targetPhase = loadedProg.weekToPhase(next.week);
           if (targetPhase) {
             setPhase(targetPhase);
-            if (targetPhase === "Taper Week") setTaperLabel(TAPER_LABELS_SORTED[next.day - 1]);
-            else setWeek(String(next.week));
+            if (loadedProg.hasTaper && targetPhase === "Taper Week") setTaperLabel(TAPER_LABELS_SORTED[next.day - 1]);
+            else {
+              setWeek(String(next.week));
+              setDay(String(next.day));
+            }
           }
+        } else {
+          setPhase(loadedProg.phaseOrder[0]);
+          setWeek("1");
+          setDay(String(loadedProg.daysList[0]));
         }
       }
     })();
   }, []);
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    storageSet("settings", { maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, activeProgram });
+  }, [maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, activeProgram, settingsLoaded]);
 
   /* ---- load session whenever the viewed day changes ---- */
   useEffect(() => {
@@ -2816,6 +3176,24 @@ export default function CalgaryBarbellApp() {
     [skey, absWeek, absDay]
   );
 
+  const triggerAmrap = useCallback(
+    (idx, customLog) => {
+      const entry = entries[idx];
+      if (!entry || entry.type !== "amrap" || !entry.lift) return;
+      const curLog = customLog || session.logs?.[idx] || {};
+      const reps = Number(curLog.r);
+      if (!reps || reps <= 0) return;
+      const presc = prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg);
+      const weightLb = curLog.w != null ? curLog.w : presc.w;
+      if (!weightLb || weightLb <= 0) return;
+      if (curLog.w == null) {
+        persistSession({ ...session, logs: { ...session.logs, [idx]: { ...curLog, w: weightLb } } });
+      }
+      setAmrapModal({ lift: entry.lift, weightLb, reps });
+    },
+    [entries, session, maxesLb, unit, roundToLb, roundToKg, persistSession]
+  );
+
   const toggleSet = useCallback(
     (idx, setIdx) => {
       const entry = entries[idx];
@@ -2835,11 +3213,17 @@ export default function CalgaryBarbellApp() {
           setTimer({ label: entry.exercise, endAt: Date.now() + restSec * 1000, duration: restSec });
         }
       }
+      if (nowChecked && entry?.type === "amrap" && next.every(Boolean)) {
+        const curLog = nextSession.logs?.[idx];
+        if (curLog && curLog.r > 0) {
+          triggerAmrap(idx, curLog);
+        }
+      }
       if (willCompleteWorkout) {
         setShowWorkoutComplete(true);
       }
     },
-    [session, persistSession, entries]
+    [session, persistSession, entries, triggerAmrap]
   );
 
   const toggleManualComplete = useCallback(() => {
@@ -2877,18 +3261,18 @@ export default function CalgaryBarbellApp() {
   /* ---- keep week/day valid when phase changes ---- */
   useEffect(() => {
     if (!isTaper) {
-      const weeks = Object.keys(PROGRAM_DATA.phases[phase] || {}).sort((a, b) => Number(a) - Number(b));
+      const weeks = Object.keys(prog.data.phases[phase] || {}).sort((a, b) => Number(a) - Number(b));
       if (weeks.length && !weeks.includes(week)) setWeek(weeks[0]);
     }
     // eslint-disable-next-line
-  }, [phase]);
+  }, [phase, activeProgram]);
   useEffect(() => {
     if (!isTaper) {
-      const days = Object.keys(PROGRAM_DATA.phases[phase]?.[week] || {}).sort((a, b) => Number(a) - Number(b));
+      const days = Object.keys(prog.data.phases[phase]?.[week] || {}).sort((a, b) => Number(a) - Number(b));
       if (days.length && !days.includes(day)) setDay(days[0]);
     }
     // eslint-disable-next-line
-  }, [phase, week]);
+  }, [phase, week, activeProgram]);
 
   const doneCount = entries.filter((entry, i) => {
     const st = getSetStates(entry, session, i);
@@ -2907,8 +3291,8 @@ export default function CalgaryBarbellApp() {
   /* ---- Archive & Start Fresh ---- */
   const handleArchive = useCallback(async () => {
     const name = window.prompt(
-      "Name this archive (e.g. \"Calgary Barbell 16-Week — Oct 2026\"):",
-      "Calgary Barbell 16-Week Program"
+      `Name this archive (e.g. "${prog.eyebrow} — ${new Date().toLocaleString("en-US", { month: "short", year: "numeric" })}"):`,
+      prog.archiveDefault
     );
     if (name == null) return; // user cancelled
     const trimmed = name.trim() || "Archived Program";
@@ -2923,7 +3307,7 @@ export default function CalgaryBarbellApp() {
       id: now,
       name: trimmed,
       archivedAt: now.slice(0, 10),
-      settings: { maxesLb, unit, barType, roundToLb, roundToKg, startDate },
+      settings: { maxesLb, unit, barType, roundToLb, roundToKg, startDate, activeProgram },
       sessions: { ...allSessions },
     };
 
@@ -2937,12 +3321,55 @@ export default function CalgaryBarbellApp() {
     }
 
     // Reset settings: clear maxes and startDate, keep preferences
-    const defaultMaxes = PROGRAM_DATA.trainingMaxes.maxes;
-    await storageSet("settings", { maxesLb: defaultMaxes, unit, barType, roundToLb, roundToKg, startDate: "", theme });
+    const defaultMaxes = prog.data.trainingMaxes.maxes;
+    await storageSet("settings", { maxesLb: defaultMaxes, unit, barType, roundToLb, roundToKg, startDate: "", theme, activeProgram });
 
     // Reload so all state is fully fresh
     window.location.reload();
-  }, [allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme]);
+  }, [allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, activeProgram, prog]);
+
+  /* ---- Switch Active Program ---- */
+  const handleSwitchProgram = useCallback(async (newProgram) => {
+    if (newProgram === activeProgram || !PROGRAMS[newProgram]) return;
+    const nextProg = getProgramMeta(newProgram);
+    const hasLoggedSessions = Object.values(allSessions).some(
+      (s) => s && (Object.keys(s.completion || {}).length > 0 || Object.keys(s.logs || {}).length > 0 || s.manuallyCompleted)
+    );
+    const msg = hasLoggedSessions
+      ? `Switch to ${nextProg.eyebrow} (${nextProg.title})?\n\nYour current sessions will be archived and you will start fresh on the new program.`
+      : `Switch to ${nextProg.eyebrow} (${nextProg.title})?\n\nTraining maxes will be set to the program defaults (editable in Settings).`;
+    if (!window.confirm(msg)) return;
+
+    if (hasLoggedSessions) {
+      const now = new Date().toISOString();
+      await saveArchive({
+        id: now,
+        name: `${prog.archiveDefault} — ${now.slice(0, 10)}`,
+        archivedAt: now.slice(0, 10),
+        settings: { maxesLb, unit, barType, roundToLb, roundToKg, startDate, activeProgram },
+        sessions: { ...allSessions },
+      });
+    }
+
+    const sessionKeys = await storageListPrefix("session:");
+    for (const k of sessionKeys) {
+      localStorage.removeItem("cbb_" + k);
+    }
+
+    const nextMaxes = nextProg.data.trainingMaxes.maxes;
+    await storageSet("settings", {
+      maxesLb: nextMaxes,
+      unit,
+      barType,
+      roundToLb,
+      roundToKg,
+      startDate: "",
+      theme,
+      activeProgram: newProgram,
+    });
+
+    window.location.reload();
+  }, [activeProgram, allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, prog]);
 
   /* Swipe left/right anywhere in the tab content area switches between the
      5 main tabs, in NAV_TABS order. The content follows the finger in real
@@ -2954,7 +3381,7 @@ export default function CalgaryBarbellApp() {
      to be more vertical than horizontal. */
   const touchStartRef = useRef(null);
   const contentRef = useRef(null);
-  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete;
+  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete || !!amrapModal;
   const [dragX, setDragX] = useState(0);
   const [dragAnimating, setDragAnimating] = useState(false);
 
@@ -3043,11 +3470,11 @@ export default function CalgaryBarbellApp() {
   };
 
   const jumpToSession = (targetWeek, targetDay) => {
-    const targetPhase = weekToPhase(targetWeek);
+    const targetPhase = prog.weekToPhase(targetWeek);
     if (!targetPhase) return;
     setMode("log");
     setPhase(targetPhase);
-    if (targetPhase === "Taper Week") {
+    if (prog.hasTaper && targetPhase === "Taper Week") {
       setTaperLabel(TAPER_LABELS_SORTED[targetDay - 1]);
     } else {
       setWeek(String(targetWeek));
@@ -3055,25 +3482,25 @@ export default function CalgaryBarbellApp() {
     }
   };
 
-  const dayIndexInProgram = PROGRAM_SEQUENCE.findIndex((pt) => pt.week === absWeek && pt.day === absDay);
+  const dayIndexInProgram = programSequence.findIndex((pt) => pt.week === absWeek && pt.day === absDay);
   const canStepDay = (delta) => {
     const idx = dayIndexInProgram + delta;
-    return dayIndexInProgram !== -1 && idx >= 0 && idx < PROGRAM_SEQUENCE.length;
+    return dayIndexInProgram !== -1 && idx >= 0 && idx < programSequence.length;
   };
   const stepDay = (delta) => {
     const idx = dayIndexInProgram + delta;
-    if (dayIndexInProgram === -1 || idx < 0 || idx >= PROGRAM_SEQUENCE.length) return;
-    const target = PROGRAM_SEQUENCE[idx];
+    if (dayIndexInProgram === -1 || idx < 0 || idx >= programSequence.length) return;
+    const target = programSequence[idx];
     jumpToSession(target.week, target.day);
   };
   const prevDay = () => stepDay(-1);
   const nextDay = () => stepDay(1);
 
   const goToWeekOverview = (targetWeek) => {
-    const targetPhase = weekToPhase(targetWeek);
+    const targetPhase = prog.weekToPhase(targetWeek);
     if (!targetPhase) return;
     setPhase(targetPhase);
-    if (targetPhase === "Taper Week") {
+    if (prog.hasTaper && targetPhase === "Taper Week") {
       setTaperLabel(TAPER_LABELS_SORTED[0]);
     } else {
       setWeek(String(targetWeek));
@@ -3082,7 +3509,7 @@ export default function CalgaryBarbellApp() {
   };
 
   const prevWeek = () => goToWeekOverview(Math.max(1, absWeek - 1));
-  const nextWeek = () => goToWeekOverview(Math.min(16, absWeek + 1));
+  const nextWeek = () => goToWeekOverview(Math.min(prog.weeksCount, absWeek + 1));
 
   const exportBackup = async () => {
     const savedSettings = await storageGet("settings", null);
@@ -3253,10 +3680,10 @@ export default function CalgaryBarbellApp() {
       <div className="cb-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", position: "relative", flexWrap: "wrap", rowGap: 10 }}>
         <div style={{ minWidth: 0 }}>
           <div className="cb-title-eyebrow" style={{ fontFamily: "'Oswald', sans-serif", fontSize: 11, letterSpacing: "0.25em", color: "var(--cb-rust)", textTransform: "uppercase" }}>
-            Calgary Barbell
+            {prog.eyebrow}
           </div>
           <div className="cb-title-main" style={{ fontFamily: "'Oswald', sans-serif", fontSize: 30, fontWeight: 700, letterSpacing: "0.01em", color: "var(--cb-text-primary)", lineHeight: 1.1 }}>
-            16-Week Program
+            {prog.title}
           </div>
         </div>
         <div className="cb-header-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -3291,6 +3718,8 @@ export default function CalgaryBarbellApp() {
               barType={barType}
               startDate={startDate}
               theme={theme}
+              activeProgram={activeProgram}
+              onSwitchProgram={handleSwitchProgram}
               onChange={(patch) => {
                 if ("maxesLb" in patch) setMaxesLb(patch.maxesLb);
                 if ("roundToLb" in patch) setRoundToLb(patch.roundToLb);
@@ -3497,6 +3926,7 @@ export default function CalgaryBarbellApp() {
                 onViewInExercises={viewExerciseInExercisesTab}
                 currentProgramBestLb={exerciseCurrentProgramBestLb[entry.exercise]}
                 allTimeBestLb={exerciseBestWeightLb[entry.exercise]}
+                onTriggerAmrap={triggerAmrap}
               />
             ))}
           </div>
@@ -3539,6 +3969,7 @@ export default function CalgaryBarbellApp() {
       {mode === "overview" && (
         <WeekOverview
           week={absWeek}
+          activeProgram={activeProgram}
           allSessions={allSessions}
           nextWorkout={nextWorkout}
           maxesLb={maxesLb}
@@ -3558,6 +3989,7 @@ export default function CalgaryBarbellApp() {
           onConsumeInitialSearch={() => setPendingExerciseSearch("")}
           allSessions={allSessions}
           archives={archives}
+          activeProgram={activeProgram}
           startDate={startDate}
           unit={unit}
           loadingData={loadingHistory}
@@ -3572,7 +4004,7 @@ export default function CalgaryBarbellApp() {
 
       {mode === "insights" && (
         <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, paddingTop: 16, paddingBottom: 24 }}>
-          <InsightsView unit={unit} sessions={allSessions} archives={archives} loadingData={loadingHistory} />
+          <InsightsView unit={unit} sessions={allSessions} archives={archives} activeProgram={activeProgram} loadingData={loadingHistory} />
         </div>
       )}
       </div>
@@ -3594,10 +4026,28 @@ export default function CalgaryBarbellApp() {
         />
       )}
 
+      {amrapModal && (
+        <AMRAPResultModal
+          lift={amrapModal.lift}
+          weightLb={amrapModal.weightLb}
+          reps={amrapModal.reps}
+          currentTMLb={maxesLb[amrapModal.lift] || 0}
+          unit={unit}
+          roundToKg={roundToKg}
+          roundToLb={roundToLb}
+          onApply={(newTMLb) => {
+            setMaxesLb((prev) => ({ ...prev, [amrapModal.lift]: newTMLb }));
+            setAmrapModal(null);
+          }}
+          onDismiss={() => setAmrapModal(null)}
+        />
+      )}
+
       {historyExercise && (
         <ExerciseHistoryModal
           exercise={historyExercise}
           sessions={allSessions}
+          activeProgram={activeProgram}
           unit={unit}
           onClose={() => setHistoryExercise(null)}
         />
