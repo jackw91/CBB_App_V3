@@ -32,16 +32,16 @@ const PROGRAM_DATA_2 = (() => {
     { exercise: "Barbell Curl", sets: 2, reps: 8, rest: 60, type: "rpe", label: "7RPE" },
     { exercise: "Rear Delt Fly", sets: 2, reps: 15, rest: 60, type: "rpe", label: "8RPE" },
   ];
-  const buildWeek = ({ hasDay3, dlDayKey, mainReps, mainPct, dlLead, benchSingle, benchVolReps, benchVolPct, pauseSets, squatSingle, squatVolSets, squatVolReps, squatVolPct, frontSets, frontPct, rackReps }) => {
+  const buildWeek = ({ hasDay3, dlDayKey, mainSets, mainReps, mainPct, dlLead, benchSingle, benchVolReps, benchVolPct, pauseSets, squatSingle, squatVolSets, squatVolReps, squatVolPct, frontSets, frontPct, rackReps }) => {
     const w = {
       "1": [
-        { exercise: "Touch and Go Bench", sets: 3, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "bench" },
+        { exercise: "Touch and Go Bench", sets: mainSets, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "bench" },
         { exercise: "Touch and Go Bench", sets: 1, reps: "AMRAP", rest: 180, type: "amrap", pct: 0.74, lift: "bench" },
         { exercise: "Speed Bench", sets: 2, reps: 3, rest: 120, type: "pct", pct: 0.60, lift: "bench" },
         ...day1Acc(rackReps),
       ],
       "2": [
-        { exercise: "Competition Squat", sets: 3, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "squat" },
+        { exercise: "Competition Squat", sets: mainSets, reps: mainReps, rest: 180, type: "pct", pct: mainPct, lift: "squat" },
         { exercise: "Competition Squat", sets: 1, reps: "AMRAP", rest: 180, type: "amrap", pct: 0.74, lift: "squat" },
         ...day2Acc(),
       ],
@@ -64,11 +64,11 @@ const PROGRAM_DATA_2 = (() => {
     w["7"] = COND;
     return w;
   };
-  const volBase = { hasDay3: true, dlDayKey: "4", mainReps: 5, mainPct: 0.73, dlLead: [[1, 5, 0.73], [1, 4, 0.73]], benchSingle: true, benchVolReps: 8, benchVolPct: 0.60, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 8, squatVolPct: 0.60, frontSets: 3, frontPct: 0.48, rackReps: 7 };
-  const volW4 = { hasDay3: true, dlDayKey: "4", mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: false, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: false, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 3, frontPct: 0.50, rackReps: 7 };
-  const climbBase = { hasDay3: true, dlDayKey: "5", mainReps: 4, mainPct: 0.753, dlLead: [[1, 4, 0.753], [1, 3, 0.753]], benchSingle: true, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 4, frontPct: 0.50, rackReps: 7 };
-  const climbW8 = { hasDay3: true, dlDayKey: "5", mainReps: 3, mainPct: 0.78, dlLead: [[3, 3, 0.78]], benchSingle: false, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 1, squatSingle: false, squatVolSets: 4, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 7 };
-  const intBase = { hasDay3: false, dlDayKey: "4", mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: true, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 5 };
+  const volBase = { hasDay3: true, dlDayKey: "4", mainSets: 2, mainReps: 5, mainPct: 0.73, dlLead: [[1, 5, 0.73], [1, 4, 0.73]], benchSingle: true, benchVolReps: 8, benchVolPct: 0.60, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 8, squatVolPct: 0.60, frontSets: 4, frontPct: 0.48, rackReps: 7 };
+  const volW4 = { hasDay3: true, dlDayKey: "4", mainSets: 3, mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: false, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: false, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 3, frontPct: 0.50, rackReps: 7 };
+  const climbBase = { hasDay3: true, dlDayKey: "5", mainSets: 2, mainReps: 4, mainPct: 0.753, dlLead: [[1, 4, 0.753], [1, 3, 0.753]], benchSingle: true, benchVolReps: 7, benchVolPct: 0.62, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 7, squatVolPct: 0.62, frontSets: 4, frontPct: 0.50, rackReps: 7 };
+  const climbW8 = { hasDay3: true, dlDayKey: "5", mainSets: 3, mainReps: 3, mainPct: 0.78, dlLead: [[3, 3, 0.78]], benchSingle: false, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 1, squatSingle: false, squatVolSets: 4, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 7 };
+  const intBase = { hasDay3: false, dlDayKey: "4", mainSets: 3, mainReps: 3, mainPct: 0.78, dlLead: [[2, 3, 0.78], [1, 1, 0.78]], benchSingle: true, benchVolReps: 6, benchVolPct: 0.68, pauseSets: 2, squatSingle: true, squatVolSets: 3, squatVolReps: 6, squatVolPct: 0.68, frontSets: 4, frontPct: 0.544, rackReps: 5 };
   return {
     trainingMaxes: { maxes: { squat: 330.69, bench: 264.55, deadlift: 374.79 }, round_to: 5 },
     phases: {
@@ -101,7 +101,25 @@ function inferLiftFromName(name) {
   return null;
 }
 function resolveLift(entry) {
-  return entry.lift || inferLiftFromName(entry.exercise);
+  return entry.lift !== undefined ? entry.lift : inferLiftFromName(entry.exercise);
+}
+
+/* Merges any on-the-fly session swaps (`session.swaps[idx]`) on top of the
+   base program entries for that day, attaching `swappedFrom` and `swapNote`
+   so UI & stats credit the actual performed exercise and show what changed. */
+function resolveSessionEntries(baseEntries, session) {
+  const swaps = session?.swaps;
+  if (!swaps) return baseEntries;
+  return baseEntries.map((entry, idx) => {
+    const sw = swaps[idx];
+    if (!sw) return entry;
+    return {
+      ...entry,
+      ...sw,
+      swappedFrom: sw.swappedFrom || entry.exercise,
+      swapNote: sw.note || "",
+    };
+  });
 }
 
 const PLATES_LB = [45, 35, 25, 10, 5, 2.5];
