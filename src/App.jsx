@@ -191,12 +191,12 @@ function epleyE1rmLb(weightLb, reps) {
 }
 
 function prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg) {
-  const r = entry.reps != null && !isNaN(Number(entry.reps)) ? Number(entry.reps) : null;
+  const r = entry.reps != null && String(entry.reps).trim() !== "" && !isNaN(Number(entry.reps)) ? Number(entry.reps) : null;
   let w = null;
   let rpe = null;
   if (entry.type === "pct" || entry.type === "amrap") {
-    const raw = calcRawLb(entry, maxesLb);
-    const disp = toDisplay(raw, unit, roundToLb, roundToKg);
+    const raw = entry.pct != null ? calcRawLb(entry, maxesLb) : (entry.weight != null ? kgToLb(entry.weight) : null);
+    const disp = raw != null ? toDisplay(raw, unit, roundToLb, roundToKg) : null;
     w = disp != null ? displayToLb(disp, unit) : null;
   } else if (entry.type === "abs" && entry.weight != null) {
     const disp = toDisplay(kgToLb(entry.weight), unit, roundToLb, roundToKg);
@@ -209,9 +209,9 @@ function prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg) {
 }
 
 function isMatchPrescribed(entry, log, prescribed) {
-  if (entry.type === "pct") {
-    if (log.w == null || log.r == null || prescribed.w == null) return false;
-    return Math.abs(log.w - prescribed.w) < 0.6 && Number(log.r) === prescribed.r;
+  if (entry.type === "pct" || entry.type === "abs") {
+    if (log.w == null || log.r == null || prescribed.w == null || prescribed.r == null) return false;
+    return Math.abs(log.w - prescribed.w) < 0.2 && Number(log.r) === prescribed.r;
   }
   if (entry.type === "rpe") {
     if (log.r == null || prescribed.r == null) return false;
@@ -869,17 +869,35 @@ function LogField({ label, value, onChange, onBlur, step, placeholder, min, max 
   );
 }
 
-function verdictFor(entry, log, unit, roundToLb, roundToKg) {
-  if (log.r == null) return null;
-  const repsTarget = Number(entry.reps);
-  if (isNaN(repsTarget)) return null;
-  if (log.r > repsTarget) return { text: "Exceeded", color: "var(--cb-green-light)" };
-  if (log.r === repsTarget) return { text: "Hit", color: "var(--cb-text-muted-2)" };
-  return { text: "Missed", color: "var(--cb-rust)" };
+function verdictFor(entry, log, maxesLb, unit, roundToLb, roundToKg) {
+  if (!log || entry.type === "amrap") return null;
+  const { w: targetW, r: repsTarget } = prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg);
+  if (repsTarget == null) return null;
+
+  const hasR = log.r != null;
+
+  if (targetW == null) {
+    if (!hasR) return null;
+    if (log.r > repsTarget) return { text: "Exceeded", color: "var(--cb-green-light)" };
+    if (log.r === repsTarget) return { text: "Hit", color: "var(--cb-text-muted-2)" };
+    return { text: "Missed", color: "var(--cb-rust)" };
+  }
+
+  const W_EPS = 0.2;
+  const hasW = log.w != null;
+  const rMissed = hasR && log.r < repsTarget;
+  const wMissed = hasW && log.w < targetW - W_EPS;
+  if (rMissed || wMissed) return { text: "Missed", color: "var(--cb-rust)" };
+  if (!hasR || !hasW) return null;
+
+  const rExceeded = log.r > repsTarget;
+  const wExceeded = log.w > targetW + W_EPS;
+  if (rExceeded || wExceeded) return { text: "Exceeded", color: "var(--cb-green-light)" };
+  return { text: "Hit", color: "var(--cb-text-muted-2)" };
 }
 
 function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, expanded, onToggleExpand, maxesLb, unit, roundToLb, roundToKg, barType, onOpenHistory, onViewInExercises, currentProgramBestLb, allTimeBestLb, onTriggerAmrap, onOpenSwap, onRevertSwap }) {
-  const verdict = verdictFor(entry, log, unit, roundToLb, roundToKg);
+  const verdict = verdictFor(entry, log, maxesLb, unit, roundToLb, roundToKg);
   const prescribed = prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg);
   const matched = isMatchPrescribed(entry, log, prescribed);
   const totalSets = setStates.length;
