@@ -329,6 +329,32 @@ function getAllExercises() {
 }
 const ALL_EXERCISES = getAllExercises();
 
+/* Returns ALL_EXERCISES merged with any custom exercise names introduced via
+   on-the-fly swaps across live sessions and saved archives. */
+function collectKnownExercises(allSessions, archives, activeProgram = "cbb_v1") {
+  const seen = new Map();
+  ALL_EXERCISES.forEach((ex) => {
+    seen.set(ex.exercise, { ...ex, programs: new Set(ex.programs) });
+  });
+  const scanSwaps = (sessionsMap, programId) => {
+    Object.values(sessionsMap || {}).forEach((sess) => {
+      Object.values(sess?.swaps || {}).forEach((sw) => {
+        if (!sw || !sw.exercise) return;
+        const name = sw.exercise.trim();
+        if (!name) return;
+        if (!seen.has(name)) {
+          seen.set(name, { exercise: name, lift: resolveLift(sw), programs: new Set(programId ? [programId] : []) });
+        } else if (programId) {
+          seen.get(name).programs.add(programId);
+        }
+      });
+    });
+  };
+  scanSwaps(allSessions, activeProgram);
+  (archives || []).forEach((arc) => scanSwaps(arc.sessions, arc.settings?.activeProgram || null));
+  return Array.from(seen.values()).sort((a, b) => a.exercise.localeCompare(b.exercise));
+}
+
 /* ============================= STORAGE HELPERS =============================
    Everything is stored in the browser's localStorage, so it persists on
    whatever device/browser each person is using — no server, no accounts,
@@ -497,7 +523,7 @@ function computeNextWorkout(allSessions, programId = "cbb_v1") {
   let lastCompletedIndex = -1;
   sequence.forEach((pt, i) => {
     const session = allSessions[`${pt.week}:${pt.day}`];
-    if (session && isDayComplete(prog.getEntries(pt.week, pt.day), session)) lastCompletedIndex = i;
+    if (session && isDayComplete(resolveSessionEntries(prog.getEntries(pt.week, pt.day), session), session)) lastCompletedIndex = i;
   });
   const nextIndex = lastCompletedIndex + 1;
   return nextIndex < sequence.length ? sequence[nextIndex] : null;
@@ -514,7 +540,7 @@ function computeAllTimeBestWeights(allSessions, archives, activeProgram = "cbb_v
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessionsMap[key];
-      const entries = getEntriesForProgram(programId, week, day);
+      const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         if (!log || log.w == null) return;
@@ -536,7 +562,7 @@ function computeCurrentProgramBestWeights(allSessions, activeProgram = "cbb_v1")
     const week = Number(weekStr);
     const day = Number(dayStr);
     const session = allSessions[key];
-    const entries = getEntriesForProgram(activeProgram, week, day);
+    const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day), session);
     entries.forEach((entry, idx) => {
       const log = session.logs?.[idx];
       if (!log || log.w == null) return;
@@ -852,7 +878,7 @@ function verdictFor(entry, log, unit, roundToLb, roundToKg) {
   return { text: "Missed", color: "var(--cb-rust)" };
 }
 
-function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, expanded, onToggleExpand, maxesLb, unit, roundToLb, roundToKg, barType, onOpenHistory, onViewInExercises, currentProgramBestLb, allTimeBestLb, onTriggerAmrap }) {
+function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, expanded, onToggleExpand, maxesLb, unit, roundToLb, roundToKg, barType, onOpenHistory, onViewInExercises, currentProgramBestLb, allTimeBestLb, onTriggerAmrap, onOpenSwap, onRevertSwap }) {
   const verdict = verdictFor(entry, log, unit, roundToLb, roundToKg);
   const prescribed = prescribedValues(entry, maxesLb, unit, roundToLb, roundToKg);
   const matched = isMatchPrescribed(entry, log, prescribed);
@@ -860,6 +886,7 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
   const doneCount = setStates.filter(Boolean).length;
   const done = totalSets > 0 && doneCount === totalSets;
   const isAmrap = entry.type === "amrap";
+  const isSwapped = !!entry.swappedFrom;
 
   /* Determine which PB badge (if any) to show. All-time supersedes current. */
   const isAllTimePB = log.w != null && allTimeBestLb != null && log.w >= allTimeBestLb;
@@ -947,12 +974,21 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
               {verdict.text}
             </span>
           )}
+          {isSwapped && (
+            <span
+              title={entry.swapNote || `Swapped from ${entry.swappedFrom}`}
+              style={{ marginLeft: 8, fontSize: 10, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-blue)", border: "1px solid var(--cb-blue)", borderRadius: 3, padding: "1px 6px" }}
+            >
+              ⇄ from {entry.swappedFrom}
+            </span>
+          )}
         </div>
 
         <div className="cb-meta" style={{ display: "flex", gap: 16, marginTop: 6, fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, color: "var(--cb-text-secondary)", flexWrap: "wrap" }}>
           <span>{entry.sets}×{entry.reps ?? "-"}</span>
           {entry.tempo && entry.tempo !== "x" && <span>tempo {entry.tempo}</span>}
           {entry.rest && <span>rest {entry.rest}s</span>}
+          {isSwapped && entry.swapNote && <span style={{ color: "var(--cb-text-faint)", fontSize: 12 }}>({entry.swapNote})</span>}
         </div>
 
         <div className="cb-set-boxes" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
@@ -1127,6 +1163,54 @@ function ExerciseRow({ entry, idx, setStates, onToggleSet, log, onLogChange, exp
               Calculate &amp; Update Training Max →
             </button>
           )}
+          {onOpenSwap && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenSwap(idx);
+                }}
+                style={{
+                  padding: "8px 12px",
+                  background: "transparent",
+                  border: "1px solid var(--cb-border-strong)",
+                  borderRadius: 5,
+                  color: "var(--cb-text-secondary)",
+                  fontFamily: "'Oswald', sans-serif",
+                  fontWeight: 600,
+                  fontSize: 11,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  cursor: "pointer",
+                }}
+              >
+                {isSwapped ? "⇄ Edit Swap" : "⇄ Swap Exercise"}
+              </button>
+              {isSwapped && onRevertSwap && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRevertSwap(idx);
+                  }}
+                  style={{
+                    padding: "8px 12px",
+                    background: "transparent",
+                    border: "1px solid var(--cb-rust)",
+                    borderRadius: 5,
+                    color: "var(--cb-rust)",
+                    fontFamily: "'Oswald', sans-serif",
+                    fontWeight: 600,
+                    fontSize: 11,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.04em",
+                    cursor: "pointer",
+                  }}
+                >
+                  ↺ Revert to {entry.swappedFrom}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -1247,6 +1331,424 @@ function AMRAPResultModal({ lift, weightLb, reps, currentTMLb, unit, roundToKg, 
             onClick={() => onApply(Math.round(adjustedTMLb * 100) / 100)}
             style={{ flex: 1, padding: "13px 0", background: "var(--cb-gold)", border: "none", borderRadius: 5, color: "#1c1a17", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", cursor: "pointer" }}
           >Apply</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================= SWAP EXERCISE MODAL ============================= */
+function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLog, existingSets, onSave, onRevert, onClose }) {
+  const isAlreadySwapped = !!currentEntry.swappedFrom;
+  const origName = baseEntry?.exercise || currentEntry.exercise;
+  const [exerciseName, setExerciseName] = useState(currentEntry.exercise);
+  const [search, setSearch] = useState("");
+  const [liftChoice, setLiftChoice] = useState(() => {
+    if (currentEntry.swappedFrom && currentEntry.lift !== undefined) {
+      return currentEntry.lift || "none";
+    }
+    return "auto";
+  });
+  const [keepPrescription, setKeepPrescription] = useState(true);
+  const [setsVal, setSetsVal] = useState(String(currentEntry.sets ?? 3));
+  const [repsVal, setRepsVal] = useState(String(currentEntry.reps ?? 8));
+  const [loadType, setLoadType] = useState(() => (currentEntry.type === "abs" ? "rpe" : currentEntry.type || "rpe"));
+  const [rpeVal, setRpeVal] = useState(() => {
+    const m = currentEntry.type === "rpe" && currentEntry.label ? currentEntry.label.match(/(\d+(\.\d+)?)/) : null;
+    return m ? m[1] : "8";
+  });
+  const [pctVal, setPctVal] = useState(() => (currentEntry.pct ? String(Math.round(currentEntry.pct * 1000) / 10) : "70"));
+  const [pctLift, setPctLift] = useState(() => resolveLift(currentEntry) || "bench");
+  const [labelVal, setLabelVal] = useState(() =>
+    currentEntry.type !== "pct" && currentEntry.type !== "amrap" && currentEntry.type !== "rpe" && currentEntry.label
+      ? currentEntry.label
+      : ""
+  );
+  const [restVal, setRestVal] = useState(currentEntry.rest != null ? String(currentEntry.rest) : "90");
+  const [note, setNote] = useState(currentEntry.swapNote || "");
+
+  const hasExistingData =
+    (existingLog && (existingLog.w != null || existingLog.r != null || existingLog.rpe != null)) ||
+    (Array.isArray(existingSets) && existingSets.some(Boolean));
+  const [clearLoggedData, setClearLoggedData] = useState(true);
+
+  const origLift = resolveLift(baseEntry || currentEntry);
+  const filteredExercises = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = knownExercises.filter((ex) => !q || ex.exercise.toLowerCase().includes(q));
+    return list.sort((a, b) => {
+      const aMatch = origLift && a.lift === origLift ? 0 : 1;
+      const bMatch = origLift && b.lift === origLift ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return a.exercise.localeCompare(b.exercise);
+    });
+  }, [knownExercises, search, origLift]);
+
+  const handleSave = () => {
+    const trimmed = exerciseName.trim();
+    if (!trimmed) return;
+    const resolvedLift = liftChoice === "auto" ? undefined : liftChoice === "none" ? null : liftChoice;
+    const swap = {
+      exercise: trimmed,
+      swappedFrom: origName,
+      note: note.trim(),
+    };
+    if (resolvedLift !== undefined) swap.lift = resolvedLift;
+
+    if (!keepPrescription) {
+      const parsedSets = Math.max(1, Math.round(Number(setsVal) || 1));
+      const trimmedReps = repsVal.trim();
+      const parsedReps =
+        trimmedReps.toUpperCase() === "AMRAP"
+          ? "AMRAP"
+          : trimmedReps === "x"
+          ? "x"
+          : Math.max(1, Math.round(Number(trimmedReps) || 1));
+      swap.sets = parsedSets;
+      swap.reps = loadType === "amrap" ? "AMRAP" : parsedReps;
+      swap.type = loadType;
+      const parsedRest = Number(restVal);
+      if (Number.isFinite(parsedRest) && parsedRest > 0) swap.rest = Math.round(parsedRest);
+      else delete swap.rest;
+
+      if (loadType === "rpe") {
+        swap.label = `${rpeVal || 8}RPE`;
+        delete swap.pct;
+      } else if (loadType === "pct" || loadType === "amrap") {
+        swap.pct = Math.max(0.05, Math.min(1.5, (Number(pctVal) || 70) / 100));
+        swap.lift = liftChoice !== "auto" && liftChoice !== "none" ? liftChoice : pctLift;
+        delete swap.label;
+      } else if (loadType === "load_drop") {
+        swap.label = labelVal.trim() || "5% Load Drop";
+        delete swap.pct;
+      } else if (loadType === "opener") {
+        swap.label = "Opener";
+        delete swap.pct;
+      } else {
+        swap.label = labelVal.trim() || "As prescribed";
+        delete swap.pct;
+      }
+    }
+
+    const shouldClear = hasExistingData && clearLoggedData && trimmed !== currentEntry.exercise;
+    onSave(swap, shouldClear);
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(10,9,8,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: "var(--cb-surface)",
+          border: "1px solid var(--cb-border-strong)",
+          borderRadius: 10,
+          width: "100%",
+          maxWidth: 440,
+          maxHeight: "88vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.7)",
+        }}
+      >
+        <div style={{ flexShrink: 0, padding: "16px 18px 12px", borderBottom: "1px solid var(--cb-border)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.18em", color: "var(--cb-blue)", marginBottom: 3 }}>
+              Swap Exercise (Today Only)
+            </div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--cb-text-primary)", wordBreak: "break-word" }}>
+              Replacing: {origName}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            style={{ width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: "var(--cb-text-faint)", fontSize: 22, lineHeight: 1, cursor: "pointer", flexShrink: 0, margin: "-6px -6px 0 0" }}
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+          <div>
+            <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
+              Replacement exercise name
+            </label>
+            <input
+              type="text"
+              value={exerciseName}
+              onChange={(e) => setExerciseName(e.target.value)}
+              placeholder="Type a new exercise or pick below…"
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                background: "var(--cb-bg)",
+                border: "1px solid var(--cb-border-strong)",
+                borderRadius: 6,
+                color: "var(--cb-text-primary)",
+                fontFamily: "'IBM Plex Mono', monospace",
+                fontSize: 14,
+              }}
+            />
+          </div>
+
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)" }}>
+                Quick-pick existing exercise
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter list…"
+                style={{
+                  width: 140,
+                  padding: "4px 8px",
+                  background: "var(--cb-bg)",
+                  border: "1px solid var(--cb-border)",
+                  borderRadius: 4,
+                  color: "var(--cb-text-secondary)",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontSize: 11,
+                }}
+              />
+            </div>
+            <div className="cb-scroll-pane" style={{ maxHeight: 140, border: "1px solid var(--cb-border)", borderRadius: 6, background: "var(--cb-bg)" }}>
+              {filteredExercises.map((ex) => {
+                const selected = ex.exercise.toLowerCase() === exerciseName.trim().toLowerCase();
+                return (
+                  <div
+                    key={ex.exercise}
+                    onClick={() => {
+                      setExerciseName(ex.exercise);
+                      setLiftChoice("auto");
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 10px",
+                      borderBottom: "1px solid var(--cb-border-2)",
+                      cursor: "pointer",
+                      background: selected ? "rgba(61,126,166,0.18)" : "transparent",
+                    }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", fontFamily: "'Oswald', sans-serif", fontSize: 13, color: selected ? "var(--cb-text-primary)" : "var(--cb-text-secondary)" }}>
+                      <LiftBadge lift={ex.lift} />
+                      {ex.exercise}
+                    </span>
+                    {origLift && ex.lift === origLift && (
+                      <span style={{ fontSize: 9, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-text-faint)", textTransform: "uppercase" }}>
+                        {LIFT_META[origLift]?.label}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
+              Lift category (for Insights &amp; Grouping)
+            </label>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {[
+                { key: "auto", label: "Auto" },
+                { key: "squat", label: "Squat" },
+                { key: "bench", label: "Bench" },
+                { key: "deadlift", label: "Deadlift" },
+                { key: "none", label: "Accessory" },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => setLiftChoice(opt.key)}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: 4,
+                    border: `1px solid ${liftChoice === opt.key ? "var(--cb-accent)" : "var(--cb-border-strong)"}`,
+                    background: liftChoice === opt.key ? "var(--cb-accent)" : "transparent",
+                    color: liftChoice === opt.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted)",
+                    fontFamily: "'Oswald', sans-serif",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    cursor: "pointer",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--cb-border)", paddingTop: 12 }}>
+            <label
+              style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", userSelect: "none" }}
+              onClick={() => setKeepPrescription((k) => !k)}
+            >
+              <span
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 3,
+                  border: `2px solid ${keepPrescription ? "var(--cb-accent)" : "var(--cb-border-muted)"}`,
+                  background: keepPrescription ? "var(--cb-accent)" : "transparent",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {keepPrescription && (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--cb-text-on-accent)" strokeWidth="4">
+                    <path d="M4 12.5l5 5L20 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </span>
+              <span style={{ fontSize: 12, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-text-secondary)" }}>
+                Keep programmed sets, reps &amp; load
+              </span>
+            </label>
+
+            {!keepPrescription && (
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Sets</div>
+                    <input type="number" min={1} max={20} value={setsVal} onChange={(e) => setSetsVal(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 14 }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Reps</div>
+                    <input type="text" value={loadType === "amrap" ? "AMRAP" : repsVal} disabled={loadType === "amrap"} onChange={(e) => setRepsVal(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, opacity: loadType === "amrap" ? 0.6 : 1 }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Rest (s)</div>
+                    <input type="number" min={0} step={15} value={restVal} onChange={(e) => setRestVal(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 14 }} />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Load Type</div>
+                    <select value={loadType} onChange={(e) => setLoadType(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}>
+                      <option value="rpe">RPE</option>
+                      <option value="pct">% of TM</option>
+                      <option value="amrap">AMRAP (% of TM)</option>
+                      <option value="text">Text / Note</option>
+                    </select>
+                  </div>
+                  {loadType === "rpe" && (
+                    <div>
+                      <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Target RPE</div>
+                      <input type="number" step={0.5} min={5} max={10} value={rpeVal} onChange={(e) => setRpeVal(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 14 }} />
+                    </div>
+                  )}
+                  {(loadType === "pct" || loadType === "amrap") && (
+                    <div>
+                      <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>% of TM</div>
+                      <input type="number" step={1} min={10} max={120} value={pctVal} onChange={(e) => setPctVal(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 14 }} />
+                    </div>
+                  )}
+                  {(loadType === "text" || loadType === "load_drop") && (
+                    <div>
+                      <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Label</div>
+                      <input type="text" value={labelVal} onChange={(e) => setLabelVal(e.target.value)} placeholder="e.g. 30s or Light" style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+                    </div>
+                  )}
+                </div>
+                {(loadType === "pct" || loadType === "amrap") && liftChoice === "auto" && (
+                  <div>
+                    <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Based on Training Max</div>
+                    <select value={pctLift} onChange={(e) => setPctLift(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}>
+                      <option value="squat">Squat TM</option>
+                      <option value="bench">Bench TM</option>
+                      <option value="deadlift">Deadlift TM</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
+              Swap note (optional)
+            </label>
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. Incline bench taken, shoulder sore…"
+              style={{
+                width: "100%",
+                padding: "9px 12px",
+                background: "var(--cb-bg)",
+                border: "1px solid var(--cb-border-strong)",
+                borderRadius: 6,
+                color: "var(--cb-text-secondary)",
+                fontFamily: "'IBM Plex Mono', monospace",
+                fontSize: 12,
+              }}
+            />
+          </div>
+
+          {hasExistingData && exerciseName.trim() !== currentEntry.exercise && (
+            <label
+              style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", userSelect: "none" }}
+              onClick={() => setClearLoggedData((v) => !v)}
+            >
+              <span
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 3,
+                  border: `2px solid ${clearLoggedData ? "var(--cb-rust)" : "var(--cb-border-muted)"}`,
+                  background: clearLoggedData ? "var(--cb-rust)" : "transparent",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {clearLoggedData && (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--cb-text-on-accent)" strokeWidth="4">
+                    <path d="M4 12.5l5 5L20 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </span>
+              <span style={{ fontSize: 12, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-rust-light-text)" }}>
+                Clear existing logged sets/weights for this slot
+              </span>
+            </label>
+          )}
+        </div>
+
+        <div style={{ flexShrink: 0, padding: "12px 18px 16px", borderTop: "1px solid var(--cb-border)", display: "flex", gap: 8 }}>
+          {isAlreadySwapped && (
+            <button
+              onClick={onRevert}
+              style={{ padding: "12px 12px", background: "transparent", border: "1px solid var(--cb-rust)", borderRadius: 5, color: "var(--cb-rust)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}
+            >
+              Revert
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            style={{ flex: 1, padding: "12px 0", background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!exerciseName.trim()}
+            style={{ flex: 1, padding: "12px 0", background: "var(--cb-accent)", border: "none", borderRadius: 5, color: "var(--cb-text-on-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", cursor: exerciseName.trim() ? "pointer" : "default", opacity: exerciseName.trim() ? 1 : 0.5 }}
+          >
+            Save Swap
+          </button>
         </div>
       </div>
     </div>
@@ -1844,9 +2346,10 @@ function WeekOverview({ week, activeProgram = "cbb_v1", allSessions, nextWorkout
       <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, paddingTop: 16, paddingBottom: 140 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {dayLabels.map(({ day, label }) => {
-          const entries = prog.getEntries(week, day);
-          if (entries.length === 0) return null;
+          const baseEntries = prog.getEntries(week, day);
+          if (baseEntries.length === 0) return null;
           const session = allSessions[`${week}:${day}`] || EMPTY_SESSION();
+          const entries = resolveSessionEntries(baseEntries, session);
           const complete = isDayComplete(entries, session);
           const isNext = !!nextWorkout && nextWorkout.week === Number(week) && nextWorkout.day === day;
           const expanded = expandedDays.has(day);
@@ -1945,6 +2448,11 @@ function WeekOverview({ week, activeProgram = "cbb_v1", allSessions, nextWorkout
                       <span style={{ marginLeft: 10, fontSize: 13, color: "var(--cb-text-muted)", fontFamily: "'IBM Plex Mono', monospace", flexShrink: 0 }}>
                         {entry.sets}×{entry.reps ?? "-"}
                       </span>
+                      {entry.swappedFrom && (
+                        <span style={{ marginLeft: 8, fontSize: 10, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-blue)", border: "1px solid var(--cb-blue)", borderRadius: 3, padding: "0px 5px" }}>
+                          ⇄ from {entry.swappedFrom}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
                       <LoadDisplay entry={entry} maxesLb={maxesLb} unit={unit} roundToLb={roundToLb} roundToKg={roundToKg} barType={barType} showPlates={false} />
@@ -2121,6 +2629,11 @@ function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb 
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderTop: i === 0 ? "none" : "1px solid var(--cb-border-2)" }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 12, color: "var(--cb-text-secondary)" }}>{label}</div>
+                      {h.swappedFrom && (
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, color: "var(--cb-blue)", marginTop: 1 }}>
+                          ⇄ Swapped from {h.swappedFrom}{h.swapNote ? ` (${h.swapNote})` : ""}
+                        </div>
+                      )}
                       {h.archiveLabel && (
                         <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, color: "var(--cb-text-faint)", marginTop: 1, fontStyle: "italic" }}>{h.archiveLabel}</div>
                       )}
@@ -2171,10 +2684,11 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
   const allTimeBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
   /* Current-program best: live sessions only */
   const currentProgramBestWeightLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram), [allSessions, activeProgram]);
+  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
 
   const statsByExercise = useMemo(() => {
     const map = {};
-    ALL_EXERCISES.forEach(({ exercise }) => {
+    knownExercises.forEach(({ exercise }) => {
       map[exercise] = {
         timesPerformed: 0,
         totalTonnageLb: 0,
@@ -2193,7 +2707,7 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
         const week = Number(weekStr);
         const day = Number(dayStr);
         const session = sessionsMap[key];
-        const entries = getEntriesForProgram(programId, week, day);
+        const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
         entries.forEach((entry, idx) => {
           const stat = map[entry.exercise];
           if (!stat) return;
@@ -2204,7 +2718,17 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
           stat.totalTonnageLb += sets * log.r * log.w;
           const e1rm = epleyE1rmLb(log.w, log.r);
           if (e1rm && e1rm > stat.bestE1rmLb) stat.bestE1rmLb = e1rm;
-          stat.history.push({ week, day, date: session.date, w: log.w, r: log.r, rpe: log.rpe, archiveLabel });
+          stat.history.push({
+            week,
+            day,
+            date: session.date,
+            w: log.w,
+            r: log.r,
+            rpe: log.rpe,
+            archiveLabel,
+            swappedFrom: entry.swappedFrom || null,
+            swapNote: entry.swapNote || "",
+          });
         });
       }
     };
@@ -2219,18 +2743,18 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
       return a.week - b.week || a.day - b.day;
     }));
     return map;
-  }, [allSessions, archives, activeProgram, startDate, currentProgramBestWeightLb]);
+  }, [allSessions, archives, activeProgram, knownExercises, startDate, currentProgramBestWeightLb]);
 
   const visibleExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ALL_EXERCISES.filter(({ exercise, programs }) => {
+    return knownExercises.filter(({ exercise, programs }) => {
       const inActive = programs.has(activeProgram);
       const hasHistory = (statsByExercise[exercise]?.timesPerformed || 0) > 0;
       if (!inActive && !hasHistory) return false;
       if (q && !exercise.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [search, activeProgram, statsByExercise]);
+  }, [search, activeProgram, statsByExercise, knownExercises]);
 
   const groups = useMemo(() => {
     const byKey = { squat: [], bench: [], deadlift: [], none: [] };
@@ -2516,7 +3040,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
       const day = Number(dayStr);
       if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = prog.getEntries(week, day);
+      const entries = resolveSessionEntries(prog.getEntries(week, day), session);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2540,7 +3064,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
       const day = Number(dayStr);
       if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = prog.getEntries(week, day);
+      const entries = resolveSessionEntries(prog.getEntries(week, day), session);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2577,7 +3101,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
       const day  = Number(dayStr);
       if (!perWeek[week]) continue;
       const session = sessions[key];
-      const entries = prog.getEntries(week, day);
+      const entries = resolveSessionEntries(prog.getEntries(week, day), session);
       entries.forEach((entry, idx) => {
         const log  = session.logs?.[idx];
         const lift = resolveLift(entry);
@@ -2611,7 +3135,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
         const session = sessionsMap[key];
         const dateKey = session.date || `${labelPrefix}W${week}D${day}`;
         if (!byDate[dateKey]) byDate[dateKey] = { date: dateKey };
-        const entries = getEntriesForProgram(programId, week, day);
+        const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
         entries.forEach((entry, idx) => {
           const log  = session.logs?.[idx];
           const lift = resolveLift(entry);
@@ -2664,8 +3188,8 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
     const cells = [];
     for (const week of weeksList) {
       for (const day of prog.daysList) {
-        const entries = prog.getEntries(week, day);
         const session = sessions[`${week}:${day}`];
+        const entries = resolveSessionEntries(prog.getEntries(week, day), session);
         let total = 0;
         let done = 0;
         entries.forEach((entry, idx) => {
@@ -2798,7 +3322,7 @@ function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", un
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessions[key];
-      const entries = getEntriesForProgram(activeProgram, week, day);
+      const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day), session);
       entries.forEach((entry, idx) => {
         if (entry.exercise !== exercise) return;
         const log = session.logs?.[idx];
@@ -2909,6 +3433,11 @@ function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", un
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 18px", borderBottom: "1px solid var(--cb-border-2)", gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-secondary)" }}>{label}</div>
+                    {r.entry.swappedFrom && (
+                      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, color: "var(--cb-blue)", marginTop: 2 }}>
+                        ⇄ Swapped from {r.entry.swappedFrom}{r.entry.swapNote ? ` (${r.entry.swapNote})` : ""}
+                      </div>
+                    )}
                     {r.date && <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "var(--cb-text-faint)", marginTop: 2 }}>{r.date}</div>}
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -3093,12 +3622,14 @@ export default function CalgaryBarbellApp() {
   const [archives, setArchives] = useState([]); // saved program archives
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyExercise, setHistoryExercise] = useState(null); // exercise name for drill-down modal
+  const [swapIdx, setSwapIdx] = useState(null); // exercise index open in SwapExerciseModal
   const [pendingExerciseSearch, setPendingExerciseSearch] = useState(""); // seeds the Exercises tab search box when linked from the Log tab
   const didInitialJump = useRef(false);
 
   const prog = getProgramMeta(activeProgram);
   const programSequence = PROGRAM_SEQUENCES[prog.id] || PROGRAM_SEQUENCES.cbb_v1;
   const nextWorkout = useMemo(() => computeNextWorkout(allSessions, activeProgram), [allSessions, activeProgram]);
+  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
 
   /* All-time heaviest logged weight per exercise — scans live sessions AND all archives.
      Used to flag a set in the Log tab as an all-time PB the moment it ties or beats it. */
@@ -3109,7 +3640,8 @@ export default function CalgaryBarbellApp() {
   const isTaper = prog.hasTaper && phase === "Taper Week";
   const absWeek = isTaper ? 16 : Number(week);
   const absDay = isTaper ? TAPER_LABELS_SORTED.indexOf(taperLabel) + 1 : Number(day);
-  const entries = prog.getEntries(absWeek, absDay);
+  const baseEntries = prog.getEntries(absWeek, absDay);
+  const entries = useMemo(() => resolveSessionEntries(baseEntries, session), [baseEntries, session]);
   const skey = sessionKey(absWeek, absDay);
 
   /* ---- load settings & session history together so initial jump knows activeProgram ---- */
@@ -3175,6 +3707,7 @@ export default function CalgaryBarbellApp() {
   useEffect(() => {
     let cancelled = false;
     setExpandedIdx(null);
+    setSwapIdx(null);
     setShowWorkoutComplete(false);
     (async () => {
       const saved = await storageGet(skey, null);
@@ -3272,6 +3805,32 @@ export default function CalgaryBarbellApp() {
   const updateDate = useCallback(
     (date) => {
       persistSession({ ...session, date });
+    },
+    [session, persistSession]
+  );
+
+  const saveSwap = useCallback(
+    (idx, swapObj, clearLogged) => {
+      const nextSwaps = { ...(session.swaps || {}), [idx]: swapObj };
+      const nextLogs = { ...(session.logs || {}) };
+      const nextCompletion = { ...(session.completion || {}) };
+      if (clearLogged) {
+        delete nextLogs[idx];
+        delete nextCompletion[idx];
+      }
+      persistSession({ ...session, swaps: nextSwaps, logs: nextLogs, completion: nextCompletion });
+      setSwapIdx(null);
+    },
+    [session, persistSession]
+  );
+
+  const revertSwap = useCallback(
+    (idx) => {
+      if (!session.swaps || !session.swaps[idx]) return;
+      const nextSwaps = { ...session.swaps };
+      delete nextSwaps[idx];
+      persistSession({ ...session, swaps: nextSwaps });
+      setSwapIdx(null);
     },
     [session, persistSession]
   );
@@ -3399,7 +3958,7 @@ export default function CalgaryBarbellApp() {
      to be more vertical than horizontal. */
   const touchStartRef = useRef(null);
   const contentRef = useRef(null);
-  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete || !!amrapModal;
+  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete || !!amrapModal || swapIdx != null;
   const [dragX, setDragX] = useState(0);
   const [dragAnimating, setDragAnimating] = useState(false);
 
@@ -3945,6 +4504,8 @@ export default function CalgaryBarbellApp() {
                 currentProgramBestLb={exerciseCurrentProgramBestLb[entry.exercise]}
                 allTimeBestLb={exerciseBestWeightLb[entry.exercise]}
                 onTriggerAmrap={triggerAmrap}
+                onOpenSwap={setSwapIdx}
+                onRevertSwap={revertSwap}
               />
             ))}
           </div>
@@ -4058,6 +4619,19 @@ export default function CalgaryBarbellApp() {
             setAmrapModal(null);
           }}
           onDismiss={() => setAmrapModal(null)}
+        />
+      )}
+
+      {swapIdx != null && baseEntries[swapIdx] && (
+        <SwapExerciseModal
+          baseEntry={baseEntries[swapIdx]}
+          currentEntry={entries[swapIdx] || baseEntries[swapIdx]}
+          knownExercises={knownExercises}
+          existingLog={session.logs?.[swapIdx]}
+          existingSets={getSetStates(entries[swapIdx] || baseEntries[swapIdx], session, swapIdx)}
+          onSave={(swapObj, clearLogged) => saveSwap(swapIdx, swapObj, clearLogged)}
+          onRevert={() => revertSwap(swapIdx)}
+          onClose={() => setSwapIdx(null)}
         />
       )}
 
