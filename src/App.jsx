@@ -1361,12 +1361,6 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
   const origName = baseEntry?.exercise || currentEntry.exercise;
   const [exerciseName, setExerciseName] = useState(currentEntry.exercise);
   const [search, setSearch] = useState("");
-  const [liftChoice, setLiftChoice] = useState(() => {
-    if (currentEntry.swappedFrom && currentEntry.lift !== undefined) {
-      return currentEntry.lift || "none";
-    }
-    return "auto";
-  });
   const [keepPrescription, setKeepPrescription] = useState(true);
   const [setsVal, setSetsVal] = useState(String(currentEntry.sets ?? 3));
   const [repsVal, setRepsVal] = useState(String(currentEntry.reps ?? 8));
@@ -1405,13 +1399,17 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
   const handleSave = () => {
     const trimmed = exerciseName.trim();
     if (!trimmed) return;
-    const resolvedLift = liftChoice === "auto" ? undefined : liftChoice === "none" ? null : liftChoice;
+    const matchedKnown = knownExercises.find((ex) => ex.exercise.toLowerCase() === trimmed.toLowerCase());
+    let autoLift = matchedKnown ? matchedKnown.lift : (inferLiftFromName(trimmed) ?? origLift ?? null);
+    if (keepPrescription && (currentEntry.type === "pct" || currentEntry.type === "amrap") && !autoLift && origLift) {
+      autoLift = origLift;
+    }
     const swap = {
       exercise: trimmed,
       swappedFrom: origName,
       note: note.trim(),
+      lift: autoLift,
     };
-    if (resolvedLift !== undefined) swap.lift = resolvedLift;
 
     if (!keepPrescription) {
       const parsedSets = Math.max(1, Math.round(Number(setsVal) || 1));
@@ -1434,7 +1432,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
         delete swap.pct;
       } else if (loadType === "pct" || loadType === "amrap") {
         swap.pct = Math.max(0.05, Math.min(1.5, (Number(pctVal) || 70) / 100));
-        swap.lift = liftChoice !== "auto" && liftChoice !== "none" ? liftChoice : pctLift;
+        swap.lift = pctLift;
         delete swap.label;
       } else if (loadType === "load_drop") {
         swap.label = labelVal.trim() || "5% Load Drop";
@@ -1498,7 +1496,13 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
             <input
               type="text"
               value={exerciseName}
-              onChange={(e) => setExerciseName(e.target.value)}
+              onChange={(e) => {
+                const nextName = e.target.value;
+                setExerciseName(nextName);
+                const known = knownExercises.find((ex) => ex.exercise.toLowerCase() === nextName.trim().toLowerCase());
+                const inferred = known ? known.lift : inferLiftFromName(nextName);
+                if (inferred) setPctLift(inferred);
+              }}
               placeholder="Type a new exercise or pick below…"
               style={{
                 width: "100%",
@@ -1543,7 +1547,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
                     key={ex.exercise}
                     onClick={() => {
                       setExerciseName(ex.exercise);
-                      setLiftChoice("auto");
+                      if (ex.lift) setPctLift(ex.lift);
                     }}
                     style={{
                       display: "flex",
@@ -1567,40 +1571,6 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
                   </div>
                 );
               })}
-            </div>
-          </div>
-
-          <div>
-            <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
-              Lift category (for Insights &amp; Grouping)
-            </label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {[
-                { key: "auto", label: "Auto" },
-                { key: "squat", label: "Squat" },
-                { key: "bench", label: "Bench" },
-                { key: "deadlift", label: "Deadlift" },
-                { key: "none", label: "Accessory" },
-              ].map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => setLiftChoice(opt.key)}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: 4,
-                    border: `1px solid ${liftChoice === opt.key ? "var(--cb-accent)" : "var(--cb-border-strong)"}`,
-                    background: liftChoice === opt.key ? "var(--cb-accent)" : "transparent",
-                    color: liftChoice === opt.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted)",
-                    fontFamily: "'Oswald', sans-serif",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -1678,7 +1648,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
                     </div>
                   )}
                 </div>
-                {(loadType === "pct" || loadType === "amrap") && liftChoice === "auto" && (
+                {(loadType === "pct" || loadType === "amrap") && (
                   <div>
                     <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Based on Training Max</div>
                     <select value={pctLift} onChange={(e) => setPctLift(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}>
