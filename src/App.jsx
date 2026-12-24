@@ -1579,7 +1579,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
           borderRadius: 10,
           width: "100%",
           maxWidth: 440,
-          maxHeight: "88vh",
+          maxHeight: "100%",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -1604,7 +1604,8 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
           </button>
         </div>
 
-        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: 18 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
             <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
               Replacement exercise name
@@ -1829,6 +1830,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
               </span>
             </label>
           )}
+          </div>
         </div>
 
         <div style={{ flexShrink: 0, padding: "12px 18px 16px", borderTop: "1px solid var(--cb-border)", display: "flex", gap: 8 }}>
@@ -2018,7 +2020,7 @@ function ProgramExerciseForm({ initialEntry, knownExercises, customDescriptions,
 
   const suggestions = useMemo(() => {
     const q = name.trim().toLowerCase();
-    return knownExercises.filter((ex) => !q || ex.exercise.toLowerCase().includes(q)).slice(0, 30);
+    return knownExercises.filter((ex) => !q || ex.exercise.toLowerCase().includes(q));
   }, [knownExercises, name]);
 
   const selectKnown = (ex) => {
@@ -2113,7 +2115,7 @@ function ProgramExerciseForm({ initialEntry, knownExercises, customDescriptions,
           style={{ width: "100%", padding: "9px 10px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}
         />
         {showSuggestions && suggestions.length > 0 && (
-          <div className="cb-scroll-pane" style={{ maxHeight: 130, marginTop: 4, border: "1px solid var(--cb-border-strong)", borderRadius: 5, background: "var(--cb-surface-2)" }}>
+          <div className="cb-scroll-pane" style={{ maxHeight: 150, overflowY: "auto", WebkitOverflowScrolling: "touch", marginTop: 4, border: "1px solid var(--cb-border-strong)", borderRadius: 5, background: "var(--cb-surface-2)" }}>
             {suggestions.map((ex) => (
               <div
                 key={ex.exercise}
@@ -2499,7 +2501,7 @@ function ProgramEditorModal({
   return (
     <div
       onClick={handleAttemptClose}
-      style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(10,9,8,0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}
+      style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(10,9,8,0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: 10, boxSizing: "border-box" }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -2509,7 +2511,7 @@ function ProgramEditorModal({
           borderRadius: 10,
           width: "100%",
           maxWidth: 680,
-          maxHeight: "92vh",
+          maxHeight: "100%",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -2536,7 +2538,8 @@ function ProgramEditorModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "14px 16px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {/* Program Picker + Actions */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <select
@@ -2857,7 +2860,17 @@ function ProgramEditorModal({
           )}
 
           {/* Exercise List for Selected Week + Day */}
-          <div style={{ border: "1px solid var(--cb-border)", borderRadius: 6, overflow: "hidden", background: "var(--cb-bg)" }}>
+          <div
+            className="cb-scroll-pane"
+            style={{
+              border: "1px solid var(--cb-border)",
+              borderRadius: 6,
+              background: "var(--cb-bg)",
+              maxHeight: editingIdx != null ? "none" : "min(44vh, 340px)",
+              overflowY: editingIdx != null ? "visible" : "auto",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
             {dayEntries.length === 0 ? (
               <div style={{ padding: 24, textAlign: "center", color: "var(--cb-text-faint)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>
                 Rest day — no exercises scheduled for Week {editWeek} Day {editDay}.
@@ -2935,10 +2948,11 @@ function ProgramEditorModal({
               + Add Exercise to W{editWeek} D{editDay}
             </button>
           )}
+          </div>
         </div>
 
         {/* Footer */}
-        <div style={{ flexShrink: 0, padding: "12px 18px 16px", borderTop: "1px solid var(--cb-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ flexShrink: 0, padding: "12px 16px calc(14px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid var(--cb-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: dirty ? "var(--cb-gold)" : "var(--cb-text-faint)" }}>
             {dirty ? "Unsaved changes" : "All changes saved"}
           </div>
@@ -3850,7 +3864,8 @@ function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb,
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div className="cb-scroll-pane" style={{ marginTop: 10, maxHeight: 280, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="cb-scroll-pane" style={{ marginTop: 10, maxHeight: 280, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {stats.history
               .slice()
               .reverse()
@@ -3884,6 +3899,7 @@ function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb,
                   </div>
                 );
               })}
+            </div>
           </div>
         </div>
       )}
