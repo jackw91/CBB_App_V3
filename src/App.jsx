@@ -5085,18 +5085,24 @@ export default function CalgaryBarbellApp() {
   /* ---- keep week/day valid when phase changes ---- */
   useEffect(() => {
     if (!isTaper) {
-      const weeks = Object.keys(prog.data.phases[phase] || {}).sort((a, b) => Number(a) - Number(b));
+      const weeks = [];
+      for (let w = 1; w <= prog.weeksCount; w++) {
+        if (prog.weekToPhase(w) === phase) weeks.push(String(w));
+      }
       if (weeks.length && !weeks.includes(week)) setWeek(weeks[0]);
     }
     // eslint-disable-next-line
-  }, [phase, activeProgram]);
+  }, [phase, activeProgram, prog]);
   useEffect(() => {
     if (!isTaper) {
-      const days = Object.keys(prog.data.phases[phase]?.[week] || {}).sort((a, b) => Number(a) - Number(b));
+      const days = prog.daysList
+        .filter((d) => prog.getEntries(week, d).length > 0)
+        .map((d) => String(d));
       if (days.length && !days.includes(day)) setDay(days[0]);
+      else if (!days.length && Number(day) > prog.daysList.length) setDay(String(prog.daysList[0] || 1));
     }
     // eslint-disable-next-line
-  }, [phase, week, activeProgram]);
+  }, [phase, week, activeProgram, prog]);
 
   const doneCount = entries.filter((entry, i) => {
     const st = getSetStates(entry, session, i);
