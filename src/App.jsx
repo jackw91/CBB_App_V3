@@ -1520,6 +1520,7 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
   const isAlreadySwapped = !!currentEntry.swappedFrom;
   const origName = baseEntry?.exercise || currentEntry.exercise;
   const [exerciseName, setExerciseName] = useState(currentEntry.exercise);
+  const swapNameRef = useRef(null);
   const [search, setSearch] = useState("");
   const [keepPrescription, setKeepPrescription] = useState(true);
   const [setsVal, setSetsVal] = useState(String(currentEntry.sets ?? 3));
@@ -1654,28 +1655,60 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
             <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
               Replacement exercise name
             </label>
-            <input
-              type="text"
-              value={exerciseName}
-              onChange={(e) => {
-                const nextName = e.target.value;
-                setExerciseName(nextName);
-                const known = knownExercises.find((ex) => ex.exercise.toLowerCase() === nextName.trim().toLowerCase());
-                const inferred = known ? known.lift : inferLiftFromName(nextName);
-                if (inferred) setPctLift(inferred);
-              }}
-              placeholder="Type a new exercise or pick below…"
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                background: "var(--cb-bg)",
-                border: "1px solid var(--cb-border-strong)",
-                borderRadius: 6,
-                color: "var(--cb-text-primary)",
-                fontFamily: "'IBM Plex Mono', monospace",
-                fontSize: 14,
-              }}
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                ref={swapNameRef}
+                type="text"
+                value={exerciseName}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setExerciseName(nextName);
+                  const known = knownExercises.find((ex) => ex.exercise.toLowerCase() === nextName.trim().toLowerCase());
+                  const inferred = known ? known.lift : inferLiftFromName(nextName);
+                  if (inferred) setPctLift(inferred);
+                }}
+                placeholder="Type a new exercise or pick below…"
+                style={{
+                  width: "100%",
+                  padding: exerciseName ? "10px 38px 10px 12px" : "10px 12px",
+                  background: "var(--cb-bg)",
+                  border: "1px solid var(--cb-border-strong)",
+                  borderRadius: 6,
+                  color: "var(--cb-text-primary)",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontSize: 14,
+                }}
+              />
+              {exerciseName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExerciseName("");
+                    if (swapNameRef.current) swapNameRef.current.focus();
+                  }}
+                  aria-label="Clear exercise name"
+                  style={{
+                    position: "absolute",
+                    top: "50%",
+                    right: 4,
+                    transform: "translateY(-50%)",
+                    width: 32,
+                    height: 32,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--cb-text-muted)",
+                    fontSize: 20,
+                    lineHeight: 1,
+                    cursor: "pointer",
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
@@ -2035,6 +2068,19 @@ function ProgramExerciseForm({ initialEntry, knownExercises, customDescriptions,
   const isEditing = !!initialEntry;
   const [name, setName] = useState(initialEntry?.exercise || "");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionsWrapRef = useRef(null);
+  const formNameRef = useRef(null);
+
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const onPointerDown = (e) => {
+      if (suggestionsWrapRef.current && !suggestionsWrapRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [showSuggestions]);
   const [liftChoice, setLiftChoice] = useState(() => {
     if (!initialEntry) return "auto";
     if (initialEntry.lift === undefined) return "auto";
@@ -2140,36 +2186,67 @@ function ProgramExerciseForm({ initialEntry, knownExercises, customDescriptions,
         <button onClick={onCancel} style={{ background: "transparent", border: "none", color: "var(--cb-text-faint)", fontSize: 18, cursor: "pointer", lineHeight: 1 }}>×</button>
       </div>
 
-      <div style={{ position: "relative" }}>
+      <div ref={suggestionsWrapRef} style={{ position: "relative" }}>
         <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>
           Exercise name (pick existing or type custom)
         </label>
-        <input
-          type="text"
-          value={name}
-          onFocus={() => setShowSuggestions(true)}
-          onChange={(e) => {
-            const val = e.target.value;
-            setName(val);
-            setShowSuggestions(true);
-            const matched = knownExercises.find((ex) => ex.exercise.toLowerCase() === val.trim().toLowerCase());
-            if (matched?.lift) setPctLift(matched.lift);
-          }}
-          placeholder="e.g. Competition Squat or Pendulum Squat…"
-          style={{ width: "100%", padding: "9px 10px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}
-        />
+        <div style={{ position: "relative" }}>
+          <input
+            ref={formNameRef}
+            type="text"
+            value={name}
+            onFocus={() => setShowSuggestions(true)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setName(val);
+              setShowSuggestions(true);
+              const matched = knownExercises.find((ex) => ex.exercise.toLowerCase() === val.trim().toLowerCase());
+              if (matched?.lift) setPctLift(matched.lift);
+            }}
+            placeholder="e.g. Competition Squat or Pendulum Squat…"
+            style={{ width: "100%", padding: name ? "9px 34px 9px 10px" : "9px 10px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}
+          />
+          {name && (
+            <button
+              type="button"
+              onClick={() => {
+                setName("");
+                setShowSuggestions(true);
+                if (formNameRef.current) formNameRef.current.focus();
+              }}
+              aria-label="Clear exercise name"
+              style={{ position: "absolute", top: "50%", right: 2, transform: "translateY(-50%)", width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: "var(--cb-text-muted)", fontSize: 18, lineHeight: 1, cursor: "pointer" }}
+            >
+              ×
+            </button>
+          )}
+        </div>
         {showSuggestions && suggestions.length > 0 && (
-          <div className="cb-scroll-pane" style={{ maxHeight: 150, overflowY: "auto", WebkitOverflowScrolling: "touch", marginTop: 4, border: "1px solid var(--cb-border-strong)", borderRadius: 5, background: "var(--cb-surface-2)" }}>
-            {suggestions.map((ex) => (
-              <div
-                key={ex.exercise}
-                onClick={() => selectKnown(ex)}
-                style={{ display: "flex", alignItems: "center", padding: "7px 10px", borderBottom: "1px solid var(--cb-border-2)", cursor: "pointer", fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-secondary)" }}
+          <div style={{ marginTop: 4, border: "1px solid var(--cb-border-strong)", borderRadius: 5, background: "var(--cb-surface-2)", overflow: "hidden" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 10px", borderBottom: "1px solid var(--cb-border)" }}>
+              <span style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--cb-text-faint)" }}>
+                Existing exercises ({suggestions.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSuggestions(false)}
+                style={{ background: "transparent", border: "none", color: "var(--cb-accent)", fontFamily: "'Oswald', sans-serif", fontSize: 11, fontWeight: 600, textTransform: "uppercase", cursor: "pointer", padding: "2px 4px" }}
               >
-                <LiftBadge lift={ex.lift} />
-                {ex.exercise}
-              </div>
-            ))}
+                Hide
+              </button>
+            </div>
+            <div className="cb-scroll-pane" style={{ maxHeight: 150, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+              {suggestions.map((ex) => (
+                <div
+                  key={ex.exercise}
+                  onClick={() => selectKnown(ex)}
+                  style={{ display: "flex", alignItems: "center", padding: "7px 10px", borderBottom: "1px solid var(--cb-border-2)", cursor: "pointer", fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-secondary)" }}
+                >
+                  <LiftBadge lift={ex.lift} />
+                  {ex.exercise}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -2407,6 +2484,21 @@ function ProgramEditorModal({
     }
     updateDayEntries(editWeek, editDay, (cur) => cur.filter((_, i) => i !== idx));
     if (editingIdx === idx) setEditingIdx(null);
+  };
+
+  const clearDay = () => {
+    if (dayEntries.length === 0) return;
+    const sess = allSessions[`${editWeek}:${editDay}`];
+    const hasAnyLogged =
+      isEditingActive &&
+      dayEntries.some((item) => item?._origIdx != null && hasSlotLoggedData(sess, item._origIdx));
+    const msg = hasAnyLogged
+      ? `Week ${editWeek} Day ${editDay} has logged workout data. Clearing all exercises will turn it into a Rest Day and remove those logged sets on save. Continue?`
+      : `Clear all ${dayEntries.length} exercise(s) in Week ${editWeek} Day ${editDay} and make it a Rest Day?`;
+    if (!window.confirm(msg)) return;
+    updateDayEntries(editWeek, editDay, []);
+    setEditingIdx(null);
+    setBulkMode(null);
   };
 
   const openBulkCopy = (mode) => {
@@ -2777,7 +2869,7 @@ function ProgramEditorModal({
               <span style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)" }}>
                 Day (empty days are treated as Rest Days)
               </span>
-              <div style={{ display: "flex", gap: 6 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button
                   type="button"
                   onClick={() => openBulkCopy("day")}
@@ -2792,6 +2884,15 @@ function ProgramEditorModal({
                 >
                   Copy Week to…
                 </button>
+                {dayEntries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearDay}
+                    style={{ padding: "5px 9px", background: "transparent", border: "1px solid var(--cb-rust)", borderRadius: 4, color: "var(--cb-rust)", fontFamily: "'Oswald', sans-serif", fontSize: 11, fontWeight: 600, textTransform: "uppercase", cursor: "pointer" }}
+                  >
+                    Clear Day
+                  </button>
+                )}
               </div>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
