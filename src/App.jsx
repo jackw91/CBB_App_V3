@@ -573,6 +573,50 @@ function playRestCompleteTone() {
   }
 }
 
+function vibrateRestComplete() {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate([220, 100, 220, 100, 260]);
+    }
+  } catch (e) {
+    /* ignore vibration errors */
+  }
+}
+
+function notifyRestComplete(label) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const inBackground =
+      typeof document !== "undefined" &&
+      (document.hidden || (typeof document.hasFocus === "function" && !document.hasFocus()));
+    if (!inBackground) return;
+    const n = new Notification("Rest Over", {
+      body: label ? `${label} — ready for your next set` : "Ready for your next set",
+      tag: "cbb-rest-timer",
+      renotify: true,
+    });
+    n.onclick = () => {
+      try {
+        if (typeof window !== "undefined") window.focus();
+        n.close();
+      } catch (e) {
+        /* ignore */
+      }
+    };
+  } catch (e) {
+    /* ignore Notification errors on browsers requiring service-worker notifications */
+  }
+}
+
+function persistRestTimer(timerObj) {
+  try {
+    if (!timerObj) localStorage.removeItem(STORAGE_PREFIX + "rest_timer");
+    else localStorage.setItem(STORAGE_PREFIX + "rest_timer", JSON.stringify(timerObj));
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -2980,9 +3024,11 @@ function ProgramEditorModal({
   );
 }
 
-function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, onChange, open, onClose, onExportBackup, onImportFile, onArchive, activeProgram, onSwitchProgram, programRegistry, onOpenProgramEditor }) {
+function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, timerNotifications, onChange, open, onClose, onExportBackup, onImportFile, onArchive, activeProgram, onSwitchProgram, programRegistry, onOpenProgramEditor }) {
   const fileInputRef = useRef(null);
   if (!open) return null;
+  const notifSupported = typeof Notification !== "undefined";
+  const notifDenied = notifSupported && Notification.permission === "denied";
   const programList = Object.values(programRegistry || PROGRAMS);
   const displayMax = (lift) => {
     const raw = maxesLb[lift];
@@ -3195,6 +3241,64 @@ function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate
         <div style={{ fontSize: 11, color: "var(--cb-text-faint)", marginTop: 4 }}>Used by "Jump to Today" — assumes Week 1 Day 1 starts this week.</div>
       </div>
       <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--cb-border-strong)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)" }}>Rest timer alerts</label>
+          <div style={{ display: "flex", border: "1px solid var(--cb-border-strong)", borderRadius: 3, overflow: "hidden" }}>
+            {[
+              { key: false, label: "Off" },
+              { key: true, label: "On" },
+            ].map((opt) => {
+              const active = !!timerNotifications === opt.key && (!opt.key || !notifDenied);
+              return (
+                <button
+                  key={String(opt.key)}
+                  disabled={opt.key && !notifSupported}
+                  onClick={async () => {
+                    if (!opt.key) {
+                      onChange({ timerNotifications: false });
+                      return;
+                    }
+                    if (!notifSupported) return;
+                    if (Notification.permission === "granted") {
+                      onChange({ timerNotifications: true });
+                    } else if (Notification.permission === "default") {
+                      try {
+                        const perm = await Notification.requestPermission();
+                        onChange({ timerNotifications: perm === "granted" });
+                      } catch (e) {
+                        onChange({ timerNotifications: false });
+                      }
+                    } else {
+                      onChange({ timerNotifications: false });
+                    }
+                  }}
+                  style={{
+                    padding: "8px 14px",
+                    fontSize: 11,
+                    fontFamily: "'Oswald', sans-serif",
+                    fontWeight: 600,
+                    background: active ? "var(--cb-accent)" : "transparent",
+                    color: active ? "var(--cb-text-on-accent)" : "var(--cb-text-muted-2)",
+                    border: "none",
+                    cursor: opt.key && !notifSupported ? "default" : "pointer",
+                    opacity: opt.key && !notifSupported ? 0.45 : 1,
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div style={{ fontSize: 11, color: notifDenied ? "var(--cb-rust)" : "var(--cb-text-faint)", marginTop: 6 }}>
+          {!notifSupported
+            ? "Browser notifications aren't supported here — vibration & screen alerts still run when returning."
+            : notifDenied
+            ? "Notifications are blocked in your browser's site settings."
+            : "Browser notification + vibration when rest ends in another tab/window (iOS pauses background web tabs)."}
+        </div>
+      </div>
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--cb-border-strong)" }}>
         <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)", display: "block", marginBottom: 8 }}>Backup &amp; Restore</label>
         <div style={{ display: "flex", gap: 8 }}>
           <button
@@ -3307,25 +3411,48 @@ function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate
 }
 
 /* ============================= REST TIMER ============================= */
-function RestTimerBar({ timer, onDismiss, onExtend }) {
-  const [now, setNow] = useState(Date.now());
-  const beepedRef = useRef(null);
+function RestTimerBar({ timer, notificationsEnabled, onDismiss, onExtend }) {
+  const [now, setNow] = useState(() => Date.now());
+  const completedEndAtRef = useRef(null);
+
   useEffect(() => {
     if (!timer) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
+    const syncNow = () => {
+      setNow(Date.now());
+      if (typeof document === "undefined" || !document.hidden) {
+        primeAudioCtx();
+      }
+    };
+    syncNow();
+    const intervalId = setInterval(() => setNow(Date.now()), 250);
+    const msLeft = timer.endAt - Date.now();
+    const timeoutId = msLeft > 0 ? setTimeout(() => setNow(Date.now()), msLeft + 25) : null;
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", syncNow);
+    if (typeof window !== "undefined") window.addEventListener("focus", syncNow);
+    return () => {
+      clearInterval(intervalId);
+      if (timeoutId) clearTimeout(timeoutId);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", syncNow);
+      if (typeof window !== "undefined") window.removeEventListener("focus", syncNow);
+    };
   }, [timer]);
-  if (!timer) return null;
-  const remainingMs = timer.endAt - now;
-  const remaining = Math.max(0, Math.ceil(remainingMs / 1000));
-  const pct = Math.min(1, Math.max(0, 1 - remaining / timer.duration));
-  const done = remaining <= 0;
-  const urgent = !done && remaining <= 5;
 
-  if (done && beepedRef.current !== timer.endAt) {
-    beepedRef.current = timer.endAt;
+  const remainingMs = timer ? timer.endAt - now : 0;
+  const remaining = timer ? Math.max(0, Math.ceil(remainingMs / 1000)) : 0;
+  const pct = timer ? Math.min(1, Math.max(0, 1 - remaining / timer.duration)) : 0;
+  const done = !!timer && remaining <= 0;
+  const urgent = !!timer && !done && remaining <= 5;
+
+  useEffect(() => {
+    if (!done || !timer) return;
+    if (completedEndAtRef.current === timer.endAt) return;
+    completedEndAtRef.current = timer.endAt;
     playRestCompleteTone();
-  }
+    vibrateRestComplete();
+    if (notificationsEnabled) notifyRestComplete(timer.label);
+  }, [done, timer, notificationsEnabled]);
+
+  if (!timer) return null;
 
   if (done) {
     return (
@@ -4850,6 +4977,7 @@ export default function CalgaryBarbellApp() {
   const [barType, setBarType] = useState("standard");
   const [startDate, setStartDate] = useState("");
   const [theme, setTheme] = useState("dark");
+  const [timerNotifications, setTimerNotifications] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
 
@@ -4903,18 +5031,24 @@ export default function CalgaryBarbellApp() {
   /* ---- load settings & session history together so initial jump knows activeProgram ---- */
   useEffect(() => {
     (async () => {
-      const [saved, map, savedArchives, savedOverrides, savedCustom, savedDescriptions] = await Promise.all([
+      const [saved, map, savedArchives, savedOverrides, savedCustom, savedDescriptions, savedTimer] = await Promise.all([
         storageGet("settings", null),
         loadAllSessions(),
         loadArchives(),
         storageGet("program_overrides", {}),
         storageGet("custom_programs", {}),
         storageGet("custom_descriptions", {}),
+        storageGet("rest_timer", null),
       ]);
       const initRegistry = buildProgramRegistry(savedOverrides || {}, savedCustom || {});
       setProgramOverrides(savedOverrides || {});
       setCustomPrograms(savedCustom || {});
       setCustomDescriptions(savedDescriptions || {});
+      if (savedTimer && typeof savedTimer.endAt === "number" && Date.now() - savedTimer.endAt < 15 * 60 * 1000) {
+        setTimer(savedTimer);
+      } else if (savedTimer) {
+        persistRestTimer(null);
+      }
       let loadedProgram = "cbb_v1";
       if (saved) {
         if (saved.maxesLb) setMaxesLb(saved.maxesLb);
@@ -4924,6 +5058,7 @@ export default function CalgaryBarbellApp() {
         if (saved.barType) setBarType(saved.barType);
         if (saved.startDate) setStartDate(saved.startDate);
         if (saved.theme) setTheme(saved.theme);
+        if (typeof saved.timerNotifications === "boolean") setTimerNotifications(saved.timerNotifications);
         if (saved.activeProgram && initRegistry[saved.activeProgram]) {
           loadedProgram = saved.activeProgram;
           setActiveProgram(loadedProgram);
@@ -4963,8 +5098,8 @@ export default function CalgaryBarbellApp() {
   }, []);
   useEffect(() => {
     if (!settingsLoaded) return;
-    storageSet("settings", { maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, activeProgram });
-  }, [maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, activeProgram, settingsLoaded]);
+    storageSet("settings", { maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, timerNotifications, activeProgram });
+  }, [maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, timerNotifications, activeProgram, settingsLoaded]);
 
   /* ---- load session whenever the viewed day changes ---- */
   useEffect(() => {
@@ -5024,7 +5159,9 @@ export default function CalgaryBarbellApp() {
         const restSec = Number(entry?.rest);
         if (restSec) {
           primeAudioCtx();
-          setTimer({ label: entry.exercise, endAt: Date.now() + restSec * 1000, duration: restSec });
+          const nextTimer = { label: entry.exercise, endAt: Date.now() + restSec * 1000, duration: restSec };
+          setTimer(nextTimer);
+          persistRestTimer(nextTimer);
         }
       }
       if (nowChecked && entry?.type === "amrap" && next.every(Boolean)) {
@@ -5161,19 +5298,20 @@ export default function CalgaryBarbellApp() {
     // Persist archive
     await saveArchive(archive);
 
-    // Clear all session keys from localStorage
+    // Clear all session keys and active rest timer from localStorage
     const sessionKeys = await storageListPrefix("session:");
     for (const k of sessionKeys) {
       localStorage.removeItem("cbb_" + k);
     }
+    persistRestTimer(null);
 
     // Reset settings: clear maxes and startDate, keep preferences
     const defaultMaxes = prog.data.trainingMaxes.maxes;
-    await storageSet("settings", { maxesLb: defaultMaxes, unit, barType, roundToLb, roundToKg, startDate: "", theme, activeProgram });
+    await storageSet("settings", { maxesLb: defaultMaxes, unit, barType, roundToLb, roundToKg, startDate: "", theme, timerNotifications, activeProgram });
 
     // Reload so all state is fully fresh
     window.location.reload();
-  }, [allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, activeProgram, prog]);
+  }, [allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, timerNotifications, activeProgram, prog]);
 
   /* ---- Switch Active Program ---- */
   const handleSwitchProgram = useCallback(async (newProgram, registryOverride = null, skipConfirm = false) => {
@@ -5204,6 +5342,7 @@ export default function CalgaryBarbellApp() {
     for (const k of sessionKeys) {
       localStorage.removeItem("cbb_" + k);
     }
+    persistRestTimer(null);
 
     const nextMaxes = nextProg.data.trainingMaxes.maxes;
     await storageSet("settings", {
@@ -5214,11 +5353,12 @@ export default function CalgaryBarbellApp() {
       roundToKg,
       startDate: "",
       theme,
+      timerNotifications,
       activeProgram: newProgram,
     });
 
     window.location.reload();
-  }, [activeProgram, programRegistry, allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, prog]);
+  }, [activeProgram, programRegistry, allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, timerNotifications, prog]);
 
   /* ---- Program Editor Handlers ---- */
   const handleSaveEditedProgram = useCallback(async (cleanDef, remappedSessions, activateAfter = false) => {
@@ -5649,6 +5789,7 @@ export default function CalgaryBarbellApp() {
               barType={barType}
               startDate={startDate}
               theme={theme}
+              timerNotifications={timerNotifications}
               activeProgram={activeProgram}
               programRegistry={programRegistry}
               onSwitchProgram={handleSwitchProgram}
@@ -5661,6 +5802,7 @@ export default function CalgaryBarbellApp() {
                 if ("barType" in patch) setBarType(patch.barType);
                 if ("startDate" in patch) setStartDate(patch.startDate);
                 if ("theme" in patch) setTheme(patch.theme);
+                if ("timerNotifications" in patch) setTimerNotifications(patch.timerNotifications);
               }}
               open={settingsOpen}
               onClose={() => setSettingsOpen(false)}
@@ -5949,8 +6091,18 @@ export default function CalgaryBarbellApp() {
 
       <RestTimerBar
         timer={timer}
-        onDismiss={() => setTimer(null)}
-        onExtend={() => setTimer((t) => (t ? { ...t, endAt: t.endAt + 30000, duration: t.duration + 30 } : t))}
+        notificationsEnabled={timerNotifications}
+        onDismiss={() => {
+          setTimer(null);
+          persistRestTimer(null);
+        }}
+        onExtend={() =>
+          setTimer((t) => {
+            const next = t ? { ...t, endAt: t.endAt + 30000, duration: t.duration + 30 } : t;
+            persistRestTimer(next);
+            return next;
+          })
+        }
       />
 
       {showWorkoutComplete && (
