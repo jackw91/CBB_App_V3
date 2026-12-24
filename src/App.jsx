@@ -255,41 +255,159 @@ function getEntriesAbs(week, day) {
   if (!phase) return [];
   return PROGRAM_DATA.phases[phase]?.[String(w)]?.[String(day)] || [];
 }
-const PROGRAMS = {
-  cbb_v1: {
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function buildBuiltinDef(id) {
+  if (id === "brogains_v1") {
+    const weeks = {};
+    const weekPhases = {};
+    for (let w = 1; w <= 10; w++) {
+      const ph = weekToPhase2(w);
+      weekPhases[String(w)] = ph;
+      weeks[String(w)] = deepClone(PROGRAM_DATA_2.phases[ph]?.[String(w)] || {});
+    }
+    return {
+      id: "brogains_v1",
+      eyebrow: "Brogains Powerbuilding",
+      title: "10-Week Program",
+      shortLabel: "Brogains 10W",
+      archiveDefault: "Brogains 10-Week Program",
+      isBuiltin: true,
+      weeksCount: 10,
+      daysPerWeek: 7,
+      hasTaper: false,
+      trainingMaxes: deepClone(PROGRAM_DATA_2.trainingMaxes),
+      weekPhases,
+      weeks,
+    };
+  }
+  const weeks = {};
+  const weekPhases = {};
+  for (let w = 1; w <= 15; w++) {
+    const ph = weekToPhase(w);
+    weekPhases[String(w)] = ph;
+    weeks[String(w)] = deepClone(PROGRAM_DATA.phases[ph]?.[String(w)] || {});
+  }
+  weekPhases["16"] = "Taper Week";
+  weeks["16"] = {};
+  TAPER_LABELS_SORTED.forEach((lbl, i) => {
+    weeks["16"][String(i + 1)] = deepClone(PROGRAM_DATA.taper[lbl] || []);
+  });
+  return {
     id: "cbb_v1",
     eyebrow: "Calgary Barbell",
     title: "16-Week Program",
     shortLabel: "CBB 16-Week",
     archiveDefault: "Calgary Barbell 16-Week Program",
-    data: PROGRAM_DATA,
-    phaseOrder: PHASE_ORDER,
+    isBuiltin: true,
     weeksCount: 16,
-    daysList: [1, 2, 3, 4],
+    daysPerWeek: 4,
     hasTaper: true,
-    weekToPhase: weekToPhase,
-    getEntries: getEntriesAbs,
-  },
-  brogains_v1: {
-    id: "brogains_v1",
-    eyebrow: "Brogains Powerbuilding",
-    title: "10-Week Program",
-    shortLabel: "Brogains 10W",
-    archiveDefault: "Brogains 10-Week Program",
-    data: PROGRAM_DATA_2,
-    phaseOrder: PHASE_ORDER_2,
-    weeksCount: 10,
-    daysList: [1, 2, 3, 4, 5, 6, 7],
-    hasTaper: false,
-    weekToPhase: weekToPhase2,
-    getEntries: getEntriesAbs2,
-  },
-};
-function getProgramMeta(programId) {
-  return PROGRAMS[programId] || PROGRAMS.cbb_v1;
+    trainingMaxes: deepClone(PROGRAM_DATA.trainingMaxes),
+    weekPhases,
+    weeks,
+  };
 }
-function getEntriesForProgram(programId, week, day) {
-  return getProgramMeta(programId).getEntries(week, day);
+
+const BUILTIN_PROGRAM_DEFS = {
+  cbb_v1: buildBuiltinDef("cbb_v1"),
+  brogains_v1: buildBuiltinDef("brogains_v1"),
+};
+
+function buildProgramMeta(def, isOverridden = false) {
+  const weeksCount = Math.max(1, Math.min(24, Number(def.weeksCount) || 1));
+  const daysPerWeek = Math.max(1, Math.min(7, Number(def.daysPerWeek || def.daysList?.length) || 4));
+  const daysList = Array.from({ length: daysPerWeek }, (_, i) => i + 1);
+  const hasTaper = !!def.hasTaper && weeksCount >= 16 && daysPerWeek === 4;
+  const fallbackPhase = def.title || "Program";
+  const weekToPhaseFn = (w) => {
+    const nw = Number(w);
+    if (!nw || nw < 1 || nw > weeksCount) return null;
+    if (def.weekPhases?.[String(nw)]) return def.weekPhases[String(nw)];
+    if (hasTaper && nw === 16) return "Taper Week";
+    return fallbackPhase;
+  };
+  const phaseOrder = [];
+  for (let w = 1; w <= weeksCount; w++) {
+    const p = weekToPhaseFn(w);
+    if (p && !phaseOrder.includes(p)) phaseOrder.push(p);
+  }
+  const trainingMaxes = def.trainingMaxes || { maxes: { squat: 100, bench: 100, deadlift: 100 }, round_to: 5 };
+  return {
+    id: def.id,
+    eyebrow: def.eyebrow || "Custom Program",
+    title: def.title || "Custom Program",
+    shortLabel: def.shortLabel || (def.title || def.id).slice(0, 18),
+    archiveDefault: def.archiveDefault || `${def.eyebrow ? def.eyebrow + " " : ""}${def.title || "Program"}`,
+    isBuiltin: !!def.isBuiltin,
+    isOverridden: !!isOverridden,
+    data: { trainingMaxes },
+    trainingMaxes,
+    phaseOrder,
+    weeksCount,
+    daysPerWeek,
+    daysList,
+    hasTaper,
+    weekPhases: def.weekPhases || {},
+    weeks: def.weeks || {},
+    weekToPhase: weekToPhaseFn,
+    getEntries: (week, day) => def.weeks?.[String(Number(week))]?.[String(Number(day))] || [],
+  };
+}
+
+function buildProgramRegistry(programOverrides = {}, customPrograms = {}) {
+  const reg = {};
+  Object.keys(BUILTIN_PROGRAM_DEFS).forEach((id) => {
+    const base = BUILTIN_PROGRAM_DEFS[id];
+    const ov = programOverrides?.[id];
+    if (ov) {
+      reg[id] = buildProgramMeta({ ...base, ...ov, id, isBuiltin: true }, true);
+    } else {
+      reg[id] = buildProgramMeta(base, false);
+    }
+  });
+  Object.values(customPrograms || {}).forEach((cp) => {
+    if (!cp || !cp.id || BUILTIN_PROGRAM_DEFS[cp.id]) return;
+    reg[cp.id] = buildProgramMeta({ ...cp, isBuiltin: false }, false);
+  });
+  return reg;
+}
+
+function exportProgramSnapshot(prog) {
+  if (!prog) return null;
+  return {
+    id: prog.id,
+    eyebrow: prog.eyebrow,
+    title: prog.title,
+    shortLabel: prog.shortLabel,
+    archiveDefault: prog.archiveDefault,
+    isBuiltin: !!prog.isBuiltin,
+    weeksCount: prog.weeksCount,
+    daysPerWeek: prog.daysList?.length || prog.daysPerWeek || 4,
+    hasTaper: !!prog.hasTaper,
+    trainingMaxes: deepClone(prog.trainingMaxes || prog.data?.trainingMaxes || { maxes: { squat: 100, bench: 100, deadlift: 100 }, round_to: 5 }),
+    weekPhases: deepClone(prog.weekPhases || {}),
+    weeks: deepClone(prog.weeks || {}),
+  };
+}
+
+const PROGRAMS = buildProgramRegistry({}, {});
+
+function getProgramMeta(programId, programRegistry = PROGRAMS) {
+  const reg = programRegistry || PROGRAMS;
+  return reg[programId] || reg.cbb_v1 || PROGRAMS.cbb_v1;
+}
+function getEntriesForProgram(programId, week, day, programRegistry = PROGRAMS) {
+  return getProgramMeta(programId, programRegistry).getEntries(week, day);
+}
+function resolveArchiveEntries(archive, week, day, programRegistry = PROGRAMS) {
+  const snapWeeks = archive?.programSnapshot?.weeks;
+  if (snapWeeks) {
+    return snapWeeks[String(Number(week))]?.[String(Number(day))] || [];
+  }
+  return getEntriesForProgram(archive?.settings?.activeProgram || "cbb_v1", week, day, programRegistry);
 }
 function sessionKey(week, day) {
   return `session:${week}:${day}`;
@@ -308,50 +426,52 @@ const EXERCISE_DESCRIPTIONS = {
   "Conditioning": "Interval 30:240, EMOM Carrying, and Mobility Routine.",
 };
 
-/* Distinct exercises across both programs (deduplicated & tagged with which
-   programs include them so ExercisesView can filter/display cleanly). */
-function getAllExercises() {
+/* Scans all known programs (built-ins + overrides + custom programs),
+   archived program snapshots, and session swaps to build the full catalog. */
+function collectKnownExercises(allSessions, archives, activeProgram = "cbb_v1", programRegistry = PROGRAMS) {
+  const reg = programRegistry || PROGRAMS;
   const seen = new Map();
-  Object.values(PROGRAMS).forEach((prog) => {
+  const addEntry = (entry, programId) => {
+    if (!entry || !entry.exercise) return;
+    const name = entry.exercise.trim();
+    if (!name) return;
+    if (!seen.has(name)) {
+      seen.set(name, { exercise: name, lift: resolveLift(entry), programs: new Set(programId ? [programId] : []) });
+    } else {
+      const existing = seen.get(name);
+      if (programId) existing.programs.add(programId);
+      if (existing.lift == null) {
+        const l = resolveLift(entry);
+        if (l) existing.lift = l;
+      }
+    }
+  };
+
+  Object.values(reg).forEach((prog) => {
     for (let week = 1; week <= prog.weeksCount; week++) {
       for (const day of prog.daysList) {
-        prog.getEntries(week, day).forEach((entry) => {
-          if (!seen.has(entry.exercise)) {
-            seen.set(entry.exercise, { exercise: entry.exercise, lift: resolveLift(entry), programs: new Set([prog.id]) });
-          } else {
-            seen.get(entry.exercise).programs.add(prog.id);
-          }
-        });
+        prog.getEntries(week, day).forEach((entry) => addEntry(entry, prog.id));
       }
     }
   });
-  return Array.from(seen.values()).sort((a, b) => a.exercise.localeCompare(b.exercise));
-}
-const ALL_EXERCISES = getAllExercises();
 
-/* Returns ALL_EXERCISES merged with any custom exercise names introduced via
-   on-the-fly swaps across live sessions and saved archives. */
-function collectKnownExercises(allSessions, archives, activeProgram = "cbb_v1") {
-  const seen = new Map();
-  ALL_EXERCISES.forEach((ex) => {
-    seen.set(ex.exercise, { ...ex, programs: new Set(ex.programs) });
-  });
   const scanSwaps = (sessionsMap, programId) => {
     Object.values(sessionsMap || {}).forEach((sess) => {
-      Object.values(sess?.swaps || {}).forEach((sw) => {
-        if (!sw || !sw.exercise) return;
-        const name = sw.exercise.trim();
-        if (!name) return;
-        if (!seen.has(name)) {
-          seen.set(name, { exercise: name, lift: resolveLift(sw), programs: new Set(programId ? [programId] : []) });
-        } else if (programId) {
-          seen.get(name).programs.add(programId);
-        }
-      });
+      Object.values(sess?.swaps || {}).forEach((sw) => addEntry(sw, programId));
     });
   };
   scanSwaps(allSessions, activeProgram);
-  (archives || []).forEach((arc) => scanSwaps(arc.sessions, arc.settings?.activeProgram || null));
+  (archives || []).forEach((arc) => {
+    const arcProgId = arc.settings?.activeProgram || null;
+    if (arc.programSnapshot?.weeks) {
+      Object.values(arc.programSnapshot.weeks).forEach((dayMap) => {
+        Object.values(dayMap || {}).forEach((list) => {
+          (list || []).forEach((entry) => addEntry(entry, arcProgId));
+        });
+      });
+    }
+    scanSwaps(arc.sessions, arcProgId);
+  });
   return Array.from(seen.values()).sort((a, b) => a.exercise.localeCompare(b.exercise));
 }
 
@@ -502,8 +622,8 @@ function isDayComplete(entries, session) {
    program in order (week 1 day 1 ... week 16 day 4). If nothing has been
    completed yet, that's week 1 day 1. Returns null once the whole program
    is finished. */
-function buildProgramSequence(programId = "cbb_v1") {
-  const prog = getProgramMeta(programId);
+function buildProgramSequence(programId = "cbb_v1", programRegistry = PROGRAMS) {
+  const prog = getProgramMeta(programId, programRegistry);
   const sequence = [];
   for (let w = 1; w <= prog.weeksCount; w++) {
     for (const d of prog.daysList) {
@@ -512,14 +632,10 @@ function buildProgramSequence(programId = "cbb_v1") {
   }
   return sequence;
 }
-const PROGRAM_SEQUENCES = {
-  cbb_v1: buildProgramSequence("cbb_v1"),
-  brogains_v1: buildProgramSequence("brogains_v1"),
-};
 
-function computeNextWorkout(allSessions, programId = "cbb_v1") {
-  const prog = getProgramMeta(programId);
-  const sequence = PROGRAM_SEQUENCES[prog.id] || PROGRAM_SEQUENCES.cbb_v1;
+function computeNextWorkout(allSessions, programId = "cbb_v1", programRegistry = PROGRAMS) {
+  const prog = getProgramMeta(programId, programRegistry);
+  const sequence = buildProgramSequence(prog.id, programRegistry);
   let lastCompletedIndex = -1;
   sequence.forEach((pt, i) => {
     const session = allSessions[`${pt.week}:${pt.day}`];
@@ -532,15 +648,15 @@ function computeNextWorkout(allSessions, programId = "cbb_v1") {
 /* The all-time heaviest logged weight per exercise, scanning both live
    sessions and any archived programs — the single source of truth for the
    all-time PB badge. */
-function computeAllTimeBestWeights(allSessions, archives, activeProgram = "cbb_v1") {
+function computeAllTimeBestWeights(allSessions, archives, activeProgram = "cbb_v1", programRegistry = PROGRAMS) {
   const map = {};
-  const scanSessions = (sessionsMap, programId) => {
+  const scanSessions = (sessionsMap, getBaseEntries) => {
     for (const key of Object.keys(sessionsMap || {})) {
       const [weekStr, dayStr] = key.split(":");
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessionsMap[key];
-      const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
+      const entries = resolveSessionEntries(getBaseEntries(week, day), session);
       entries.forEach((entry, idx) => {
         const log = session.logs?.[idx];
         if (!log || log.w == null) return;
@@ -548,21 +664,21 @@ function computeAllTimeBestWeights(allSessions, archives, activeProgram = "cbb_v
       });
     }
   };
-  scanSessions(allSessions, activeProgram);
-  (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.settings?.activeProgram || "cbb_v1"));
+  scanSessions(allSessions, (w, d) => getEntriesForProgram(activeProgram, w, d, programRegistry));
+  (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, (w, d) => resolveArchiveEntries(archive, w, d, programRegistry)));
   return map;
 }
 
 /* The heaviest logged weight per exercise within the current (live) program
    only — used for the current-program PB gold medal badge. */
-function computeCurrentProgramBestWeights(allSessions, activeProgram = "cbb_v1") {
+function computeCurrentProgramBestWeights(allSessions, activeProgram = "cbb_v1", programRegistry = PROGRAMS) {
   const map = {};
   for (const key of Object.keys(allSessions || {})) {
     const [weekStr, dayStr] = key.split(":");
     const week = Number(weekStr);
     const day = Number(dayStr);
     const session = allSessions[key];
-    const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day), session);
+    const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day, programRegistry), session);
     entries.forEach((entry, idx) => {
       const log = session.logs?.[idx];
       if (!log || log.w == null) return;
@@ -1743,9 +1859,1117 @@ function SwapExerciseModal({ baseEntry, currentEntry, knownExercises, existingLo
   );
 }
 
-function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, onChange, open, onClose, onExportBackup, onImportFile, onArchive, activeProgram, onSwitchProgram }) {
-  if (!open) return null;
+/* ============================= PROGRAM EDITOR HELPERS & MODAL ============================= */
+function initProgramDraft(progMeta) {
+  const weeksCount = Math.max(1, Math.min(24, Number(progMeta.weeksCount) || 1));
+  const daysPerWeek = Math.max(1, Math.min(7, Number(progMeta.daysList?.length || progMeta.daysPerWeek) || 4));
+  const weeks = {};
+  for (let w = 1; w <= weeksCount; w++) {
+    weeks[String(w)] = {};
+    for (let d = 1; d <= daysPerWeek; d++) {
+      const list = progMeta.getEntries ? progMeta.getEntries(w, d) : (progMeta.weeks?.[String(w)]?.[String(d)] || []);
+      weeks[String(w)][String(d)] = (list || []).map((entry, idx) => ({ ...deepClone(entry), _origIdx: idx }));
+    }
+  }
+  return {
+    id: progMeta.id,
+    eyebrow: progMeta.eyebrow || "Custom Program",
+    title: progMeta.title || "Custom Program",
+    shortLabel: progMeta.shortLabel || (progMeta.title || "Custom").slice(0, 18),
+    archiveDefault: progMeta.archiveDefault || `${progMeta.eyebrow || "Custom"} ${progMeta.title || "Program"}`,
+    isBuiltin: !!progMeta.isBuiltin,
+    weeksCount,
+    daysPerWeek,
+    hasTaper: !!progMeta.hasTaper,
+    trainingMaxes: deepClone(progMeta.trainingMaxes || progMeta.data?.trainingMaxes || { maxes: { squat: 100, bench: 100, deadlift: 100 }, round_to: 5 }),
+    weekPhases: deepClone(progMeta.weekPhases || {}),
+    weeks,
+  };
+}
+
+function stripDraftForSave(draft) {
+  const weeksCount = Math.max(1, Math.min(24, Number(draft.weeksCount) || 1));
+  const daysPerWeek = Math.max(1, Math.min(7, Number(draft.daysPerWeek) || 4));
+  const cleanWeeks = {};
+  for (let w = 1; w <= weeksCount; w++) {
+    cleanWeeks[String(w)] = {};
+    for (let d = 1; d <= daysPerWeek; d++) {
+      const raw = draft.weeks?.[String(w)]?.[String(d)] || [];
+      cleanWeeks[String(w)][String(d)] = raw.map((entry) => {
+        const { _origIdx, ...rest } = entry;
+        return rest;
+      });
+    }
+  }
+  const title = (draft.title || "").trim() || "Custom Program";
+  const eyebrow = (draft.eyebrow || "").trim() || "Custom Program";
+  return {
+    id: draft.id,
+    eyebrow,
+    title,
+    shortLabel: title.slice(0, 18),
+    archiveDefault: `${eyebrow} ${title}`,
+    isBuiltin: !!draft.isBuiltin,
+    weeksCount,
+    daysPerWeek,
+    hasTaper: !!draft.hasTaper && weeksCount >= 16 && daysPerWeek === 4,
+    trainingMaxes: deepClone(draft.trainingMaxes || { maxes: { squat: 100, bench: 100, deadlift: 100 }, round_to: 5 }),
+    weekPhases: deepClone(draft.weekPhases || {}),
+    weeks: cleanWeeks,
+  };
+}
+
+function hasSlotLoggedData(session, idx) {
+  if (!session || idx == null) return false;
+  const log = session.logs?.[idx];
+  if (log && (log.w != null || log.r != null || log.rpe != null)) return true;
+  const comp = session.completion?.[idx];
+  if (comp === true || (Array.isArray(comp) && comp.some(Boolean))) return true;
+  if (session.swaps?.[idx]) return true;
+  return false;
+}
+
+function remapProgramSessions(allSessions, draft, editingProgramId, activeProgramId) {
+  if (!allSessions || editingProgramId !== activeProgramId) return {};
+  const remapped = {};
+  for (const key of Object.keys(allSessions)) {
+    const [wStr, dStr] = key.split(":");
+    const sess = allSessions[key];
+    if (!sess) continue;
+    const dayEntries = draft.weeks?.[wStr]?.[dStr];
+    if (!Array.isArray(dayEntries)) continue;
+    // Check if indices stayed 1:1 with no deletions of existing indices
+    const oldKeys = new Set([
+      ...Object.keys(sess.completion || {}),
+      ...Object.keys(sess.logs || {}),
+      ...Object.keys(sess.swaps || {}),
+    ]);
+    const isIdentity =
+      oldKeys.size === 0 ||
+      Array.from(oldKeys).every((k) => {
+        const ki = Number(k);
+        return dayEntries[ki] && dayEntries[ki]._origIdx === ki;
+      });
+    if (isIdentity) continue;
+
+    const nextComp = {};
+    const nextLogs = {};
+    const nextSwaps = {};
+    dayEntries.forEach((entry, newIdx) => {
+      const oldIdx = entry._origIdx;
+      if (oldIdx == null) return;
+      if (sess.completion?.[oldIdx] !== undefined) nextComp[newIdx] = sess.completion[oldIdx];
+      if (sess.logs?.[oldIdx] !== undefined) nextLogs[newIdx] = sess.logs[oldIdx];
+      if (sess.swaps?.[oldIdx] !== undefined) nextSwaps[newIdx] = sess.swaps[oldIdx];
+    });
+    remapped[key] = { ...sess, completion: nextComp, logs: nextLogs, swaps: nextSwaps };
+  }
+  return remapped;
+}
+
+function formatEntrySummary(entry) {
+  const parts = [`${entry.sets ?? 1}×${entry.reps ?? "-"}`];
+  if (entry.type === "pct") {
+    const liftName = LIFT_META[entry.lift]?.label || "";
+    parts.push(`${Math.round((entry.pct || 0) * 100)}%${liftName ? " " + liftName : ""}`);
+  } else if (entry.type === "amrap") {
+    const liftName = LIFT_META[entry.lift]?.label || "";
+    parts.push(`AMRAP ${Math.round((entry.pct || 0) * 100)}%${liftName ? " " + liftName : ""}`);
+  } else if (entry.type === "abs") {
+    parts.push(`${entry.weight ?? 0} kg`);
+  } else if (entry.label) {
+    parts.push(entry.label);
+  }
+  if (entry.tempo && entry.tempo !== "x") parts.push(`tempo ${entry.tempo}`);
+  if (entry.rest) parts.push(`${entry.rest}s`);
+  return parts.join(" · ");
+}
+
+function ProgramExerciseForm({ initialEntry, knownExercises, customDescriptions, onSave, onCancel }) {
+  const isEditing = !!initialEntry;
+  const [name, setName] = useState(initialEntry?.exercise || "");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [liftChoice, setLiftChoice] = useState(() => {
+    if (!initialEntry) return "auto";
+    if (initialEntry.lift === undefined) return "auto";
+    return initialEntry.lift || "none";
+  });
+  const [description, setDescription] = useState(() => {
+    const n = initialEntry?.exercise || "";
+    return (n && (customDescriptions?.[n] ?? EXERCISE_DESCRIPTIONS[n])) || "";
+  });
+  const [setsVal, setSetsVal] = useState(String(initialEntry?.sets ?? 3));
+  const [repsVal, setRepsVal] = useState(String(initialEntry?.reps ?? 8));
+  const [tempoVal, setTempoVal] = useState(initialEntry?.tempo && initialEntry.tempo !== "x" ? String(initialEntry.tempo) : "");
+  const [restVal, setRestVal] = useState(initialEntry?.rest != null ? String(initialEntry.rest) : "120");
+  const [loadType, setLoadType] = useState(initialEntry?.type || "rpe");
+  const [rpeVal, setRpeVal] = useState(() => {
+    const m = initialEntry?.type === "rpe" && initialEntry?.label ? initialEntry.label.match(/(\d+(\.\d+)?)/) : null;
+    return m ? m[1] : "8";
+  });
+  const [pctVal, setPctVal] = useState(() => (initialEntry?.pct ? String(Math.round(initialEntry.pct * 1000) / 10) : "75"));
+  const [pctLift, setPctLift] = useState(() => (initialEntry ? resolveLift(initialEntry) || "squat" : "squat"));
+  const [absWeightKg, setAbsWeightKg] = useState(() => (initialEntry?.weight != null ? String(initialEntry.weight) : "60"));
+  const [labelVal, setLabelVal] = useState(() =>
+    initialEntry && initialEntry.type !== "pct" && initialEntry.type !== "amrap" && initialEntry.type !== "rpe" && initialEntry.label
+      ? initialEntry.label
+      : ""
+  );
+
+  const suggestions = useMemo(() => {
+    const q = name.trim().toLowerCase();
+    return knownExercises.filter((ex) => !q || ex.exercise.toLowerCase().includes(q)).slice(0, 30);
+  }, [knownExercises, name]);
+
+  const selectKnown = (ex) => {
+    setName(ex.exercise);
+    setLiftChoice(ex.lift || "none");
+    if (ex.lift) setPctLift(ex.lift);
+    const desc = customDescriptions?.[ex.exercise] ?? EXERCISE_DESCRIPTIONS[ex.exercise] ?? "";
+    setDescription(desc);
+    setShowSuggestions(false);
+  };
+
+  const handleSubmit = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const matchedKnown = knownExercises.find((ex) => ex.exercise.toLowerCase() === trimmed.toLowerCase());
+    const resolvedLift =
+      liftChoice === "auto"
+        ? (matchedKnown ? matchedKnown.lift : inferLiftFromName(trimmed))
+        : liftChoice === "none"
+        ? null
+        : liftChoice;
+
+    const parsedSets = Math.max(1, Math.min(30, Math.round(Number(setsVal) || 1)));
+    const trimmedReps = repsVal.trim();
+    const parsedReps =
+      loadType === "amrap" || trimmedReps.toUpperCase() === "AMRAP"
+        ? "AMRAP"
+        : trimmedReps.toLowerCase() === "x"
+        ? "x"
+        : Math.max(1, Math.round(Number(trimmedReps) || 1));
+
+    const entry = {
+      ...(initialEntry?._origIdx != null ? { _origIdx: initialEntry._origIdx } : {}),
+      exercise: matchedKnown ? matchedKnown.exercise : trimmed,
+      sets: parsedSets,
+      reps: parsedReps,
+      type: loadType,
+    };
+    const parsedTempo = tempoVal.trim();
+    if (parsedTempo) entry.tempo = parsedTempo;
+    const parsedRest = Number(restVal);
+    if (Number.isFinite(parsedRest) && parsedRest > 0) entry.rest = Math.round(parsedRest);
+
+    if (loadType === "pct" || loadType === "amrap") {
+      entry.pct = Math.max(0.05, Math.min(1.5, (Number(pctVal) || 70) / 100));
+      entry.lift = liftChoice !== "auto" && liftChoice !== "none" ? liftChoice : pctLift;
+    } else if (loadType === "abs") {
+      entry.weight = Math.max(0, Number(absWeightKg) || 0);
+      if (resolvedLift) entry.lift = resolvedLift;
+    } else if (loadType === "rpe") {
+      entry.label = `${rpeVal || 8}RPE`;
+      if (resolvedLift !== undefined) entry.lift = resolvedLift;
+    } else if (loadType === "load_drop") {
+      entry.label = labelVal.trim() || "5% Load Drop";
+      if (resolvedLift !== undefined) entry.lift = resolvedLift;
+    } else if (loadType === "opener") {
+      entry.label = "Opener";
+      if (resolvedLift !== undefined) entry.lift = resolvedLift;
+    } else {
+      entry.label = labelVal.trim() || "As prescribed";
+      if (resolvedLift !== undefined) entry.lift = resolvedLift;
+    }
+
+    onSave(entry, description.trim());
+  };
+
+  return (
+    <div style={{ background: "var(--cb-bg)", border: "1px solid var(--cb-accent)", borderRadius: 8, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--cb-accent)" }}>
+          {isEditing ? `Edit: ${initialEntry.exercise}` : "Add Exercise"}
+        </span>
+        <button onClick={onCancel} style={{ background: "transparent", border: "none", color: "var(--cb-text-faint)", fontSize: 18, cursor: "pointer", lineHeight: 1 }}>×</button>
+      </div>
+
+      <div style={{ position: "relative" }}>
+        <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>
+          Exercise name (pick existing or type custom)
+        </label>
+        <input
+          type="text"
+          value={name}
+          onFocus={() => setShowSuggestions(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setName(val);
+            setShowSuggestions(true);
+            const matched = knownExercises.find((ex) => ex.exercise.toLowerCase() === val.trim().toLowerCase());
+            if (matched?.lift) setPctLift(matched.lift);
+          }}
+          placeholder="e.g. Competition Squat or Pendulum Squat…"
+          style={{ width: "100%", padding: "9px 10px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}
+        />
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="cb-scroll-pane" style={{ maxHeight: 130, marginTop: 4, border: "1px solid var(--cb-border-strong)", borderRadius: 5, background: "var(--cb-surface-2)" }}>
+            {suggestions.map((ex) => (
+              <div
+                key={ex.exercise}
+                onClick={() => selectKnown(ex)}
+                style={{ display: "flex", alignItems: "center", padding: "7px 10px", borderBottom: "1px solid var(--cb-border-2)", cursor: "pointer", fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-secondary)" }}
+              >
+                <LiftBadge lift={ex.lift} />
+                {ex.exercise}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <label style={{ display: "block", fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>
+          Lift category
+        </label>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {[
+            { key: "auto", label: "Auto" },
+            { key: "squat", label: "Squat" },
+            { key: "bench", label: "Bench" },
+            { key: "deadlift", label: "Deadlift" },
+            { key: "none", label: "Accessory" },
+          ].map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => {
+                setLiftChoice(opt.key);
+                if (opt.key === "squat" || opt.key === "bench" || opt.key === "deadlift") setPctLift(opt.key);
+              }}
+              style={{
+                padding: "5px 9px",
+                borderRadius: 4,
+                border: `1px solid ${liftChoice === opt.key ? "var(--cb-accent)" : "var(--cb-border-strong)"}`,
+                background: liftChoice === opt.key ? "var(--cb-accent)" : "transparent",
+                color: liftChoice === opt.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted)",
+                fontFamily: "'Oswald', sans-serif",
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: "uppercase",
+                cursor: "pointer",
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 8 }}>
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Sets</div>
+          <input type="number" min={1} max={30} value={setsVal} onChange={(e) => setSetsVal(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+        </div>
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Reps</div>
+          <input type="text" value={loadType === "amrap" ? "AMRAP" : repsVal} disabled={loadType === "amrap"} onChange={(e) => setRepsVal(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, opacity: loadType === "amrap" ? 0.6 : 1 }} />
+        </div>
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Tempo</div>
+          <input type="text" value={tempoVal} onChange={(e) => setTempoVal(e.target.value)} placeholder="1.0.1" style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+        </div>
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Rest (s)</div>
+          <input type="number" min={0} step={15} value={restVal} onChange={(e) => setRestVal(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Load Type</div>
+          <select value={loadType} onChange={(e) => setLoadType(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>
+            <option value="pct">% of TM</option>
+            <option value="amrap">AMRAP (% of TM)</option>
+            <option value="rpe">RPE</option>
+            <option value="abs">Fixed Weight (kg)</option>
+            <option value="load_drop">Load Drop</option>
+            <option value="opener">Opener</option>
+            <option value="text">Text / Note</option>
+          </select>
+        </div>
+
+        {(loadType === "pct" || loadType === "amrap") && (
+          <div>
+            <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>% of TM</div>
+            <input type="number" step={0.5} min={5} max={150} value={pctVal} onChange={(e) => setPctVal(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+          </div>
+        )}
+        {loadType === "rpe" && (
+          <div>
+            <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Target RPE</div>
+            <input type="number" step={0.5} min={5} max={10} value={rpeVal} onChange={(e) => setRpeVal(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+          </div>
+        )}
+        {loadType === "abs" && (
+          <div>
+            <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Weight (kg)</div>
+            <input type="number" step={1.25} min={0} value={absWeightKg} onChange={(e) => setAbsWeightKg(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+          </div>
+        )}
+        {(loadType === "load_drop" || loadType === "text") && (
+          <div>
+            <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Label</div>
+            <input type="text" value={labelVal} onChange={(e) => setLabelVal(e.target.value)} placeholder={loadType === "load_drop" ? "5% Load Drop" : "e.g. 45s"} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+          </div>
+        )}
+      </div>
+
+      {(loadType === "pct" || loadType === "amrap") && (
+        <div>
+          <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Training Max Reference</div>
+          <select value={pctLift} onChange={(e) => setPctLift(e.target.value)} style={{ width: "100%", padding: "7px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>
+            <option value="squat">Squat TM</option>
+            <option value="bench">Bench TM</option>
+            <option value="deadlift">Deadlift TM</option>
+          </select>
+        </div>
+      )}
+
+      <div>
+        <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>
+          Exercise note / description (optional, shown in Exercises tab)
+        </div>
+        <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Pause 2s off chest…" style={{ width: "100%", padding: "7px 10px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-secondary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+      </div>
+
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" onClick={onCancel} style={{ flex: 1, padding: "9px 0", background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}>
+          Cancel
+        </button>
+        <button type="button" onClick={handleSubmit} disabled={!name.trim()} style={{ flex: 1, padding: "9px 0", background: "var(--cb-accent)", border: "none", borderRadius: 4, color: "var(--cb-text-on-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", cursor: name.trim() ? "pointer" : "default", opacity: name.trim() ? 1 : 0.5 }}>
+          {isEditing ? "Update Exercise" : "Add to Day"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProgramEditorModal({
+  programRegistry,
+  activeProgram,
+  allSessions,
+  knownExercises,
+  customDescriptions,
+  onSaveProgram,
+  onResetBuiltin,
+  onCreateCustomProgram,
+  onDeleteCustomProgram,
+  onSaveDescription,
+  onClose,
+}) {
+  const programList = useMemo(() => Object.values(programRegistry), [programRegistry]);
+  const [selectedId, setSelectedId] = useState(activeProgram || "cbb_v1");
+  const [draft, setDraft] = useState(() => initProgramDraft(getProgramMeta(activeProgram, programRegistry)));
+  const [dirty, setDirty] = useState(false);
+  const [editWeek, setEditWeek] = useState(1);
+  const [editDay, setEditDay] = useState(1);
+  const [editingIdx, setEditingIdx] = useState(null); // null | "new" | number
+  const [showMetaEdit, setShowMetaEdit] = useState(false);
+  const [showCreatePanel, setShowCreatePanel] = useState(false);
+  const [bulkMode, setBulkMode] = useState(null); // null | "day" | "week"
+  const [bulkTargets, setBulkTargets] = useState(() => new Set());
+
+  // New / Clone Program form state
+  const [newMode, setNewMode] = useState("clone"); // "clone" | "blank"
+  const [cloneSourceId, setCloneSourceId] = useState(activeProgram || "cbb_v1");
+  const [newTitle, setNewTitle] = useState("");
+  const [newEyebrow, setNewEyebrow] = useState("Custom Program");
+  const [newWeeks, setNewWeeks] = useState("8");
+  const [newDays, setNewDays] = useState("4");
+
+  const loadProgramIntoDraft = (id) => {
+    const meta = getProgramMeta(id, programRegistry);
+    setSelectedId(id);
+    setDraft(initProgramDraft(meta));
+    setDirty(false);
+    setEditWeek(1);
+    setEditDay(1);
+    setEditingIdx(null);
+    setBulkMode(null);
+    setShowMetaEdit(false);
+  };
+
+  const handleSelectProgram = (nextId) => {
+    if (nextId === selectedId) return;
+    if (dirty && !window.confirm("Discard unsaved edits to this program?")) return;
+    loadProgramIntoDraft(nextId);
+  };
+
+  const handleAttemptClose = () => {
+    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    onClose();
+  };
+
+  const dayEntries = draft.weeks?.[String(editWeek)]?.[String(editDay)] || [];
+  const isEditingActive = selectedId === activeProgram;
+
+  const updateDayEntries = (weekNum, dayNum, updater) => {
+    setDraft((prev) => {
+      const wKey = String(weekNum);
+      const dKey = String(dayNum);
+      const cur = prev.weeks?.[wKey]?.[dKey] || [];
+      const nextList = typeof updater === "function" ? updater(cur) : updater;
+      return {
+        ...prev,
+        weeks: {
+          ...prev.weeks,
+          [wKey]: { ...(prev.weeks?.[wKey] || {}), [dKey]: nextList },
+        },
+      };
+    });
+    setDirty(true);
+  };
+
+  const moveEntry = (idx, delta) => {
+    const target = idx + delta;
+    if (target < 0 || target >= dayEntries.length) return;
+    updateDayEntries(editWeek, editDay, (cur) => {
+      const copy = cur.slice();
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return copy;
+    });
+    setEditingIdx(null);
+  };
+
+  const duplicateEntry = (idx) => {
+    updateDayEntries(editWeek, editDay, (cur) => {
+      const copy = cur.slice();
+      const dup = { ...deepClone(cur[idx]), _origIdx: null };
+      copy.splice(idx + 1, 0, dup);
+      return copy;
+    });
+  };
+
+  const deleteEntry = (idx) => {
+    const item = dayEntries[idx];
+    if (isEditingActive && item?._origIdx != null && hasSlotLoggedData(allSessions[`${editWeek}:${editDay}`], item._origIdx)) {
+      if (!window.confirm(`"${item.exercise}" already has logged weights or checked sets in Week ${editWeek} Day ${editDay}. Removing it will erase that logged data for this exercise on save. Continue?`)) {
+        return;
+      }
+    }
+    updateDayEntries(editWeek, editDay, (cur) => cur.filter((_, i) => i !== idx));
+    if (editingIdx === idx) setEditingIdx(null);
+  };
+
+  const openBulkCopy = (mode) => {
+    if (bulkMode === mode) {
+      setBulkMode(null);
+      return;
+    }
+    const remaining = new Set();
+    for (let w = editWeek + 1; w <= draft.weeksCount; w++) remaining.add(w);
+    setBulkTargets(remaining);
+    setBulkMode(mode);
+  };
+
+  const applyBulkCopy = () => {
+    const targets = Array.from(bulkTargets).filter((w) => w !== editWeek && w >= 1 && w <= draft.weeksCount);
+    if (targets.length === 0) return;
+
+    if (isEditingActive) {
+      const loggedConflicts = targets.filter((w) => {
+        if (bulkMode === "day") {
+          const s = allSessions[`${w}:${editDay}`];
+          return s && (Object.keys(s.logs || {}).length > 0 || Object.keys(s.completion || {}).length > 0);
+        }
+        return Array.from({ length: draft.daysPerWeek }, (_, i) => i + 1).some((d) => {
+          const s = allSessions[`${w}:${d}`];
+          return s && (Object.keys(s.logs || {}).length > 0 || Object.keys(s.completion || {}).length > 0);
+        });
+      });
+      if (loggedConflicts.length > 0) {
+        if (!window.confirm(`Week(s) ${loggedConflicts.join(", ")} already have logged workout data. Overwriting their exercises may reset logged indices on those days. Continue?`)) {
+          return;
+        }
+      }
+    }
+
+    setDraft((prev) => {
+      const nextWeeks = { ...prev.weeks };
+      targets.forEach((w) => {
+        const wKey = String(w);
+        if (bulkMode === "day") {
+          const cloned = (prev.weeks?.[String(editWeek)]?.[String(editDay)] || []).map((e) => ({ ...deepClone(e), _origIdx: null }));
+          nextWeeks[wKey] = { ...(nextWeeks[wKey] || {}), [String(editDay)]: cloned };
+        } else if (bulkMode === "week") {
+          const clonedWeek = {};
+          for (let d = 1; d <= prev.daysPerWeek; d++) {
+            const dKey = String(d);
+            clonedWeek[dKey] = (prev.weeks?.[String(editWeek)]?.[dKey] || []).map((e) => ({ ...deepClone(e), _origIdx: null }));
+          }
+          nextWeeks[wKey] = clonedWeek;
+        }
+      });
+      return { ...prev, weeks: nextWeeks };
+    });
+    setDirty(true);
+    setBulkMode(null);
+  };
+
+  const handleSave = (activateAfter = false) => {
+    const cleanDef = stripDraftForSave(draft);
+    const remapped = remapProgramSessions(allSessions, draft, selectedId, activeProgram);
+    onSaveProgram(cleanDef, remapped, activateAfter);
+    setDraft(initProgramDraft(buildProgramMeta(cleanDef, cleanDef.isBuiltin)));
+    setDirty(false);
+    if (activateAfter) onClose();
+  };
+
+  const handleCreateProgram = () => {
+    const title = newTitle.trim() || "Custom Program";
+    const eyebrow = newEyebrow.trim() || "Custom Program";
+    const weeksCount = Math.max(1, Math.min(24, Math.round(Number(newWeeks) || 8)));
+    const daysPerWeek = Math.max(1, Math.min(7, Math.round(Number(newDays) || 4)));
+    const id = `custom_${Date.now()}`;
+    const weeks = {};
+    const weekPhases = {};
+    let trainingMaxes = { maxes: { squat: 100, bench: 100, deadlift: 100 }, round_to: 5 };
+
+    if (newMode === "clone") {
+      const src = getProgramMeta(cloneSourceId, programRegistry);
+      trainingMaxes = deepClone(src.trainingMaxes || trainingMaxes);
+      for (let w = 1; w <= weeksCount; w++) {
+        weeks[String(w)] = {};
+        if (src.weekPhases?.[String(w)]) weekPhases[String(w)] = src.weekPhases[String(w)];
+        for (let d = 1; d <= daysPerWeek; d++) {
+          weeks[String(w)][String(d)] = deepClone(src.getEntries(w, d) || []);
+        }
+      }
+    } else {
+      for (let w = 1; w <= weeksCount; w++) {
+        weeks[String(w)] = {};
+        for (let d = 1; d <= daysPerWeek; d++) weeks[String(w)][String(d)] = [];
+      }
+    }
+
+    const newDef = {
+      id,
+      eyebrow,
+      title,
+      shortLabel: title.slice(0, 18),
+      archiveDefault: `${eyebrow} ${title}`,
+      isBuiltin: false,
+      weeksCount,
+      daysPerWeek,
+      hasTaper: false,
+      trainingMaxes,
+      weekPhases,
+      weeks,
+    };
+    onCreateCustomProgram(newDef);
+    setSelectedId(id);
+    setDraft(initProgramDraft(buildProgramMeta(newDef, false)));
+    setDirty(false);
+    setEditWeek(1);
+    setEditDay(1);
+    setShowCreatePanel(false);
+    setNewTitle("");
+  };
+
+  const handleStructureChange = (nextWeeksCount, nextDaysPerWeek) => {
+    const wc = Math.max(1, Math.min(24, Math.round(Number(nextWeeksCount) || 1)));
+    const dc = Math.max(1, Math.min(7, Math.round(Number(nextDaysPerWeek) || 1)));
+    setDraft((prev) => {
+      const nextWeeks = { ...prev.weeks };
+      for (let w = 1; w <= wc; w++) {
+        if (!nextWeeks[String(w)]) nextWeeks[String(w)] = {};
+        for (let d = 1; d <= dc; d++) {
+          if (!nextWeeks[String(w)][String(d)]) nextWeeks[String(w)][String(d)] = [];
+        }
+      }
+      return { ...prev, weeksCount: wc, daysPerWeek: dc, weeks: nextWeeks };
+    });
+    if (editWeek > wc) setEditWeek(wc);
+    if (editDay > dc) setEditDay(dc);
+    setDirty(true);
+  };
+
+  return (
+    <div
+      onClick={handleAttemptClose}
+      style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(10,9,8,0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: "var(--cb-surface)",
+          border: "1px solid var(--cb-border-strong)",
+          borderRadius: 10,
+          width: "100%",
+          maxWidth: 680,
+          maxHeight: "92vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.75)",
+        }}
+      >
+        {/* Header */}
+        <div style={{ flexShrink: 0, padding: "14px 18px 12px", borderBottom: "1px solid var(--cb-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--cb-rust)" }}>
+              Program Management
+            </div>
+            <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 20, fontWeight: 700, color: "var(--cb-text-primary)" }}>
+              Program Editor
+            </div>
+          </div>
+          <button
+            onClick={handleAttemptClose}
+            aria-label="Close program editor"
+            style={{ width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: "var(--cb-text-faint)", fontSize: 22, lineHeight: 1, cursor: "pointer" }}
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* Program Picker + Actions */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <select
+              value={selectedId}
+              onChange={(e) => handleSelectProgram(e.target.value)}
+              style={{ flex: "1 1 200px", padding: "9px 10px", background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }}
+            >
+              {programList.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.eyebrow} — {p.title}{p.id === activeProgram ? " ★" : ""}{p.isOverridden ? " (Edited)" : !p.isBuiltin ? " (Custom)" : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => { setShowCreatePanel((v) => !v); setShowMetaEdit(false); }}
+              style={{ padding: "9px 12px", background: showCreatePanel ? "var(--cb-accent)" : "transparent", border: "1px solid var(--cb-accent)", borderRadius: 5, color: showCreatePanel ? "var(--cb-text-on-accent)" : "var(--cb-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}
+            >
+              + New / Clone
+            </button>
+            <button
+              type="button"
+              onClick={() => { setShowMetaEdit((v) => !v); setShowCreatePanel(false); }}
+              style={{ padding: "9px 12px", background: showMetaEdit ? "var(--cb-surface-2)" : "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-secondary)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}
+            >
+              Program Info
+            </button>
+          </div>
+
+          {/* New / Clone Panel */}
+          {showCreatePanel && (
+            <div style={{ background: "var(--cb-bg)", border: "1px solid var(--cb-accent)", borderRadius: 8, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, fontWeight: 700, textTransform: "uppercase", color: "var(--cb-accent)" }}>
+                Create New Custom Program
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                {[
+                  { key: "clone", label: "Clone Existing Program" },
+                  { key: "blank", label: "Start From Blank" },
+                ].map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setNewMode(m.key)}
+                    style={{ flex: 1, padding: "8px", borderRadius: 4, border: `1px solid ${newMode === m.key ? "var(--cb-accent)" : "var(--cb-border-strong)"}`, background: newMode === m.key ? "var(--cb-accent)" : "transparent", color: newMode === m.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontSize: 11, fontWeight: 600, textTransform: "uppercase", cursor: "pointer" }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              {newMode === "clone" && (
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Template to clone</div>
+                  <select
+                    value={cloneSourceId}
+                    onChange={(e) => {
+                      const src = getProgramMeta(e.target.value, programRegistry);
+                      setCloneSourceId(e.target.value);
+                      setNewWeeks(String(src.weeksCount));
+                      setNewDays(String(src.daysList.length));
+                    }}
+                    style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}
+                  >
+                    {programList.map((p) => (
+                      <option key={p.id} value={p.id}>{p.eyebrow} — {p.title}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Program Title</div>
+                  <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. 8-Week Peaking" style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Header Eyebrow</div>
+                  <input type="text" value={newEyebrow} onChange={(e) => setNewEyebrow(e.target.value)} placeholder="Custom Program" style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Weeks (1–24)</div>
+                  <input type="number" min={1} max={24} value={newWeeks} onChange={(e) => setNewWeeks(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Days / Week (1–7)</div>
+                  <input type="number" min={1} max={7} value={newDays} onChange={(e) => setNewDays(e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" onClick={() => setShowCreatePanel(false)} style={{ flex: 1, padding: "9px 0", background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}>
+                  Cancel
+                </button>
+                <button type="button" onClick={handleCreateProgram} style={{ flex: 1, padding: "9px 0", background: "var(--cb-accent)", border: "none", borderRadius: 4, color: "var(--cb-text-on-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}>
+                  Create Program
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Program Metadata / Reset / Delete Panel */}
+          {showMetaEdit && (
+            <div style={{ background: "var(--cb-bg)", border: "1px solid var(--cb-border-strong)", borderRadius: 8, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Program Title</div>
+                  <input type="text" value={draft.title} onChange={(e) => { setDraft((p) => ({ ...p, title: e.target.value })); setDirty(true); }} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Header Eyebrow</div>
+                  <input type="text" value={draft.eyebrow} onChange={(e) => { setDraft((p) => ({ ...p, eyebrow: e.target.value })); setDirty(true); }} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }} />
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Weeks (1–24)</div>
+                  <input type="number" min={1} max={24} value={draft.weeksCount} onChange={(e) => handleStructureChange(e.target.value, draft.daysPerWeek)} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", color: "var(--cb-text-faint)", marginBottom: 4 }}>Days / Week (1–7)</div>
+                  <input type="number" min={1} max={7} value={draft.daysPerWeek} onChange={(e) => handleStructureChange(draft.weeksCount, e.target.value)} style={{ width: "100%", padding: "8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-primary)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 13 }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {draft.isBuiltin ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm(`Reset "${draft.title}" back to the built-in default template? Your custom edits to its workouts will be cleared.`)) return;
+                      onResetBuiltin(selectedId);
+                      setDraft(initProgramDraft(buildProgramMeta(BUILTIN_PROGRAM_DEFS[selectedId], false)));
+                      setDirty(false);
+                      setShowMetaEdit(false);
+                    }}
+                    style={{ padding: "8px 12px", background: "transparent", border: "1px solid var(--cb-rust)", borderRadius: 4, color: "var(--cb-rust)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 11, textTransform: "uppercase", cursor: "pointer" }}
+                  >
+                    Reset to Built-in Default
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm(`Delete custom program "${draft.title}"?${selectedId === activeProgram ? "\n\nThis is currently active — switching back to CBB 16-Week." : ""}`)) return;
+                      onDeleteCustomProgram(selectedId);
+                      loadProgramIntoDraft("cbb_v1");
+                    }}
+                    style={{ padding: "8px 12px", background: "transparent", border: "1px solid var(--cb-rust)", borderRadius: 4, color: "var(--cb-rust)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 11, textTransform: "uppercase", cursor: "pointer" }}
+                  >
+                    Delete Custom Program
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Week Navigator */}
+          <div>
+            <div style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)", marginBottom: 6 }}>
+              Week {draft.hasTaper && editWeek === 16 ? "16 (Taper)" : editWeek}
+            </div>
+            <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+              {Array.from({ length: draft.weeksCount }, (_, i) => i + 1).map((w) => {
+                const active = w === editWeek;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => { setEditWeek(w); setEditingIdx(null); setBulkMode(null); }}
+                    style={{
+                      padding: "6px 9px",
+                      borderRadius: 4,
+                      border: `1px solid ${active ? "var(--cb-rust)" : "var(--cb-border-strong)"}`,
+                      background: active ? "var(--cb-rust)" : "var(--cb-bg)",
+                      color: active ? "var(--cb-text-on-accent)" : "var(--cb-text-muted)",
+                      fontFamily: "'IBM Plex Mono', monospace",
+                      fontSize: 11,
+                      fontWeight: active ? 700 : 500,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {draft.hasTaper && w === 16 ? "W16·T" : `W${w}`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Day Navigator */}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 6 }}>
+              <span style={{ fontSize: 10, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cb-text-faint)" }}>
+                Day (empty days are treated as Rest Days)
+              </span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => openBulkCopy("day")}
+                  style={{ padding: "5px 9px", background: bulkMode === "day" ? "var(--cb-blue)" : "transparent", border: "1px solid var(--cb-blue)", borderRadius: 4, color: bulkMode === "day" ? "#fff" : "var(--cb-blue)", fontFamily: "'Oswald', sans-serif", fontSize: 11, fontWeight: 600, textTransform: "uppercase", cursor: "pointer" }}
+                >
+                  Copy Day to Weeks…
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openBulkCopy("week")}
+                  style={{ padding: "5px 9px", background: bulkMode === "week" ? "var(--cb-blue)" : "transparent", border: "1px solid var(--cb-blue)", borderRadius: 4, color: bulkMode === "week" ? "#fff" : "var(--cb-blue)", fontFamily: "'Oswald', sans-serif", fontSize: 11, fontWeight: 600, textTransform: "uppercase", cursor: "pointer" }}
+                >
+                  Copy Week to…
+                </button>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {Array.from({ length: draft.daysPerWeek }, (_, i) => i + 1).map((d) => {
+                const count = (draft.weeks?.[String(editWeek)]?.[String(d)] || []).length;
+                const active = d === editDay;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => { setEditDay(d); setEditingIdx(null); }}
+                    style={{
+                      padding: "7px 11px",
+                      borderRadius: 4,
+                      border: `1px solid ${active ? "var(--cb-accent)" : "var(--cb-border-strong)"}`,
+                      background: active ? "var(--cb-accent)" : "var(--cb-bg)",
+                      color: active ? "var(--cb-text-on-accent)" : count === 0 ? "var(--cb-text-faint)" : "var(--cb-text-secondary)",
+                      fontFamily: "'Oswald', sans-serif",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    D{d} <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, opacity: 0.85 }}>({count === 0 ? "Rest" : count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bulk Copy Picker */}
+          {bulkMode && (
+            <div style={{ background: "var(--cb-bg)", border: "1px solid var(--cb-blue)", borderRadius: 8, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--cb-blue)" }}>
+                  {bulkMode === "day" ? `Copy W${editWeek} Day ${editDay} to target weeks:` : `Copy all of Week ${editWeek} to target weeks:`}
+                </span>
+                <button type="button" onClick={() => setBulkMode(null)} style={{ background: "transparent", border: "none", color: "var(--cb-text-faint)", fontSize: 18, cursor: "pointer", lineHeight: 1 }}>×</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = new Set();
+                    for (let w = editWeek + 1; w <= draft.weeksCount; w++) s.add(w);
+                    setBulkTargets(s);
+                  }}
+                  style={{ padding: "4px 8px", borderRadius: 3, border: "1px solid var(--cb-border-strong)", background: "transparent", color: "var(--cb-text-muted)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, cursor: "pointer" }}
+                >
+                  Remaining
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = new Set();
+                    for (let w = 1; w <= draft.weeksCount; w++) if (w !== editWeek) s.add(w);
+                    setBulkTargets(s);
+                  }}
+                  style={{ padding: "4px 8px", borderRadius: 3, border: "1px solid var(--cb-border-strong)", background: "transparent", color: "var(--cb-text-muted)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, cursor: "pointer" }}
+                >
+                  All Weeks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkTargets(new Set())}
+                  style={{ padding: "4px 8px", borderRadius: 3, border: "1px solid var(--cb-border-strong)", background: "transparent", color: "var(--cb-text-muted)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, cursor: "pointer" }}
+                >
+                  Clear
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                {Array.from({ length: draft.weeksCount }, (_, i) => i + 1).map((w) => {
+                  const isSource = w === editWeek;
+                  const checked = bulkTargets.has(w);
+                  return (
+                    <button
+                      key={w}
+                      type="button"
+                      disabled={isSource}
+                      onClick={() => setBulkTargets((prev) => {
+                        const n = new Set(prev);
+                        if (n.has(w)) n.delete(w); else n.add(w);
+                        return n;
+                      })}
+                      style={{
+                        padding: "5px 8px",
+                        borderRadius: 4,
+                        border: `1px solid ${isSource ? "var(--cb-border)" : checked ? "var(--cb-blue)" : "var(--cb-border-strong)"}`,
+                        background: checked ? "var(--cb-blue)" : "transparent",
+                        color: isSource ? "var(--cb-border-strong)" : checked ? "#fff" : "var(--cb-text-muted)",
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontSize: 11,
+                        cursor: isSource ? "default" : "pointer",
+                      }}
+                    >
+                      W{w}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={applyBulkCopy}
+                disabled={bulkTargets.size === 0}
+                style={{ alignSelf: "flex-start", padding: "8px 14px", background: "var(--cb-blue)", border: "none", borderRadius: 4, color: "#fff", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 11, textTransform: "uppercase", cursor: bulkTargets.size ? "pointer" : "default", opacity: bulkTargets.size ? 1 : 0.5 }}
+              >
+                Apply Copy ({bulkTargets.size} {bulkTargets.size === 1 ? "week" : "weeks"})
+              </button>
+            </div>
+          )}
+
+          {/* Exercise List for Selected Week + Day */}
+          <div style={{ border: "1px solid var(--cb-border)", borderRadius: 6, overflow: "hidden", background: "var(--cb-bg)" }}>
+            {dayEntries.length === 0 ? (
+              <div style={{ padding: 24, textAlign: "center", color: "var(--cb-text-faint)", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>
+                Rest day — no exercises scheduled for Week {editWeek} Day {editDay}.
+              </div>
+            ) : (
+              dayEntries.map((entry, idx) => {
+                const isLogged = isEditingActive && entry._origIdx != null && hasSlotLoggedData(allSessions[`${editWeek}:${editDay}`], entry._origIdx);
+                return (
+                  <div key={idx} style={{ padding: "10px 12px", borderBottom: idx < dayEntries.length - 1 ? "1px solid var(--cb-border)" : "none" }}>
+                    {editingIdx === idx ? (
+                      <ProgramExerciseForm
+                        initialEntry={entry}
+                        knownExercises={knownExercises}
+                        customDescriptions={customDescriptions}
+                        onSave={(updatedEntry, desc) => {
+                          updateDayEntries(editWeek, editDay, (cur) => cur.map((e, i) => (i === idx ? updatedEntry : e)));
+                          if (desc !== (customDescriptions?.[updatedEntry.exercise] ?? EXERCISE_DESCRIPTIONS[updatedEntry.exercise] ?? "")) {
+                            onSaveDescription(updatedEntry.exercise, desc);
+                          }
+                          setEditingIdx(null);
+                        }}
+                        onCancel={() => setEditingIdx(null)}
+                      />
+                    ) : (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+                          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                            <LiftBadge lift={resolveLift(entry)} />
+                            <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 14, fontWeight: 500, color: "var(--cb-text-primary)" }}>{entry.exercise}</span>
+                            {isLogged && (
+                              <span style={{ fontSize: 9, fontFamily: "'IBM Plex Mono', monospace", color: "var(--cb-green-light)", border: "1px solid var(--cb-green-light)", borderRadius: 3, padding: "0 5px" }}>
+                                Logged
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "var(--cb-text-muted)", marginTop: 3 }}>
+                            {formatEntrySummary(entry)}
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                          <button type="button" onClick={() => moveEntry(idx, -1)} disabled={idx === 0} title="Move up" style={{ padding: "5px 8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: idx === 0 ? "var(--cb-border-strong)" : "var(--cb-text-secondary)", fontSize: 12, cursor: idx === 0 ? "default" : "pointer" }}>↑</button>
+                          <button type="button" onClick={() => moveEntry(idx, 1)} disabled={idx === dayEntries.length - 1} title="Move down" style={{ padding: "5px 8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: idx === dayEntries.length - 1 ? "var(--cb-border-strong)" : "var(--cb-text-secondary)", fontSize: 12, cursor: idx === dayEntries.length - 1 ? "default" : "pointer" }}>↓</button>
+                          <button type="button" onClick={() => setEditingIdx(idx)} style={{ padding: "5px 9px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-secondary)", fontFamily: "'Oswald', sans-serif", fontSize: 11, textTransform: "uppercase", cursor: "pointer" }}>Edit</button>
+                          <button type="button" onClick={() => duplicateEntry(idx)} title="Duplicate" style={{ padding: "5px 8px", background: "var(--cb-surface)", border: "1px solid var(--cb-border-strong)", borderRadius: 4, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontSize: 11, textTransform: "uppercase", cursor: "pointer" }}>Dup</button>
+                          <button type="button" onClick={() => deleteEntry(idx)} title="Remove" style={{ padding: "5px 8px", background: "transparent", border: "1px solid var(--cb-rust)", borderRadius: 4, color: "var(--cb-rust)", fontSize: 12, cursor: "pointer" }}>×</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {editingIdx === "new" ? (
+            <ProgramExerciseForm
+              initialEntry={null}
+              knownExercises={knownExercises}
+              customDescriptions={customDescriptions}
+              onSave={(newEntry, desc) => {
+                updateDayEntries(editWeek, editDay, (cur) => [...cur, newEntry]);
+                if (desc !== (customDescriptions?.[newEntry.exercise] ?? EXERCISE_DESCRIPTIONS[newEntry.exercise] ?? "")) {
+                  onSaveDescription(newEntry.exercise, desc);
+                }
+                setEditingIdx(null);
+              }}
+              onCancel={() => setEditingIdx(null)}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingIdx("new")}
+              style={{ alignSelf: "flex-start", padding: "9px 14px", background: "transparent", border: "1px dashed var(--cb-accent)", borderRadius: 5, color: "var(--cb-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em", cursor: "pointer" }}
+            >
+              + Add Exercise to W{editWeek} D{editDay}
+            </button>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div style={{ flexShrink: 0, padding: "12px 18px 16px", borderTop: "1px solid var(--cb-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: dirty ? "var(--cb-gold)" : "var(--cb-text-faint)" }}>
+            {dirty ? "Unsaved changes" : "All changes saved"}
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={handleAttemptClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid var(--cb-border-strong)", borderRadius: 5, color: "var(--cb-text-muted)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}>
+              Close
+            </button>
+            {selectedId !== activeProgram && (
+              <button type="button" onClick={() => handleSave(true)} style={{ padding: "10px 14px", background: "transparent", border: "1px solid var(--cb-accent)", borderRadius: 5, color: "var(--cb-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: 12, textTransform: "uppercase", cursor: "pointer" }}>
+                Save &amp; Switch Active
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              disabled={!dirty}
+              style={{ padding: "10px 18px", background: "var(--cb-accent)", border: "none", borderRadius: 5, color: "var(--cb-text-on-accent)", fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 12, textTransform: "uppercase", cursor: dirty ? "pointer" : "default", opacity: dirty ? 1 : 0.45 }}
+            >
+              Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate, theme, onChange, open, onClose, onExportBackup, onImportFile, onArchive, activeProgram, onSwitchProgram, programRegistry, onOpenProgramEditor }) {
   const fileInputRef = useRef(null);
+  if (!open) return null;
+  const programList = Object.values(programRegistry || PROGRAMS);
   const displayMax = (lift) => {
     const raw = maxesLb[lift];
     if (raw == null || raw === "") return "";
@@ -1774,30 +2998,53 @@ function SettingsPanel({ maxesLb, roundToLb, roundToKg, unit, barType, startDate
       {/* ---- Program Selector ---- */}
       <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid var(--cb-border-strong)" }}>
         <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)", display: "block", marginBottom: 8 }}>Active Program</label>
-        <div style={{ display: "flex", border: "1px solid var(--cb-border-strong)", borderRadius: 3, overflow: "hidden" }}>
-          {[
-            { key: "cbb_v1", label: "CBB 16-Week" },
-            { key: "brogains_v1", label: "Brogains 10W" },
-          ].map((p) => (
-            <button
-              key={p.key}
-              onClick={() => { if (activeProgram !== p.key && onSwitchProgram) onSwitchProgram(p.key); }}
-              style={{
-                flex: 1,
-                padding: "10px 6px",
-                fontSize: 11,
-                fontFamily: "'Oswald', sans-serif",
-                fontWeight: 600,
-                background: activeProgram === p.key ? "var(--cb-accent)" : "transparent",
-                color: activeProgram === p.key ? "var(--cb-text-on-accent)" : "var(--cb-text-muted-2)",
-                border: "none",
-                cursor: "pointer",
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
-            >{p.label}</button>
+        <select
+          value={activeProgram}
+          onChange={(e) => {
+            if (e.target.value !== activeProgram && onSwitchProgram) onSwitchProgram(e.target.value);
+          }}
+          style={{
+            width: "100%",
+            padding: "8px 10px",
+            background: "var(--cb-bg)",
+            border: "1px solid var(--cb-border-strong)",
+            borderRadius: 4,
+            color: "var(--cb-text-primary)",
+            fontFamily: "'IBM Plex Mono', monospace",
+            fontSize: 12,
+          }}
+        >
+          {programList.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.shortLabel || p.title}{p.isOverridden ? " (Edited)" : !p.isBuiltin ? " (Custom)" : ""}
+            </option>
           ))}
-        </div>
+        </select>
+        {onOpenProgramEditor && (
+          <button
+            onClick={() => {
+              onClose();
+              onOpenProgramEditor();
+            }}
+            style={{
+              marginTop: 8,
+              width: "100%",
+              padding: "9px 0",
+              background: "transparent",
+              border: "1px solid var(--cb-accent)",
+              borderRadius: 4,
+              color: "var(--cb-accent)",
+              fontFamily: "'Oswald', sans-serif",
+              fontWeight: 600,
+              fontSize: 11,
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+              cursor: "pointer",
+            }}
+          >
+            Edit / Manage Programs…
+          </button>
+        )}
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid var(--cb-border-strong)" }}>
         <label style={{ fontFamily: "'Oswald', sans-serif", fontSize: 13, color: "var(--cb-text-muted)" }}>Theme</label>
@@ -2274,8 +3521,8 @@ function WorkoutCompleteOverlay({ label, onBackToOverview, onDismiss }) {
 }
 
 /* ============================= WEEK OVERVIEW (main page) ============================= */
-function WeekOverview({ week, activeProgram = "cbb_v1", allSessions, nextWorkout, maxesLb, unit, roundToLb, roundToKg, barType, onJumpToDay, onPrevWeek, onNextWeek }) {
-  const prog = getProgramMeta(activeProgram);
+function WeekOverview({ week, activeProgram = "cbb_v1", programRegistry, allSessions, nextWorkout, maxesLb, unit, roundToLb, roundToKg, barType, onJumpToDay, onPrevWeek, onNextWeek }) {
+  const prog = getProgramMeta(activeProgram, programRegistry);
   const isTaperWeek = prog.hasTaper && Number(week) === 16;
   const dayLabels = isTaperWeek
     ? TAPER_LABELS_SORTED.map((l, i) => ({ day: i + 1, label: l.replace(/ from Competition/i, "") }))
@@ -2464,8 +3711,8 @@ const EXERCISE_GROUP_ORDER = [
   { key: "none", label: "Accessory", color: null },
 ];
 
-function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb }) {
-  const description = EXERCISE_DESCRIPTIONS[exercise];
+function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb, customDescriptions }) {
+  const description = (customDescriptions && customDescriptions[exercise]) || EXERCISE_DESCRIPTIONS[exercise];
   const [expanded, setExpanded] = useState(false);
   const hasData = stats && stats.timesPerformed > 0;
 
@@ -2644,7 +3891,7 @@ function ExerciseCard({ exercise, lift, stats, unit, loadingData, allTimeBestLb 
   );
 }
 
-function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, archives, activeProgram = "cbb_v1", startDate, unit, loadingData }) {
+function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, archives, activeProgram = "cbb_v1", programRegistry, customDescriptions, startDate, unit, loadingData }) {
   const [search, setSearch] = useState(() => initialSearch || "");
   const [collapsedGroups, setCollapsedGroups] = useState(() => new Set(EXERCISE_GROUP_ORDER.map((g) => g.key)));
 
@@ -2669,10 +3916,10 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
      weight, best E1RM, and the full chronological history for the chart.
      Restricted to sessions on/after the entered program start date, when set. */
   /* All-time best: scans live sessions + all archived programs */
-  const allTimeBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
+  const allTimeBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram, programRegistry), [allSessions, archives, activeProgram, programRegistry]);
   /* Current-program best: live sessions only */
-  const currentProgramBestWeightLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram), [allSessions, activeProgram]);
-  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
+  const currentProgramBestWeightLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram, programRegistry), [allSessions, activeProgram, programRegistry]);
+  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram, programRegistry), [allSessions, archives, activeProgram, programRegistry]);
 
   const statsByExercise = useMemo(() => {
     const map = {};
@@ -2689,13 +3936,13 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
     /* Helper: scan one sessions map into the stats map.
        archiveLabel is shown in history entries so you can tell which
        program a set came from (null = current live program). */
-    const scanSessions = (sessionsMap, archiveLabel, programId) => {
+    const scanSessions = (sessionsMap, archiveLabel, getBaseEntries) => {
       for (const key of Object.keys(sessionsMap || {})) {
         const [weekStr, dayStr] = key.split(":");
         const week = Number(weekStr);
         const day = Number(dayStr);
         const session = sessionsMap[key];
-        const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
+        const entries = resolveSessionEntries(getBaseEntries(week, day), session);
         entries.forEach((entry, idx) => {
           const stat = map[entry.exercise];
           if (!stat) return;
@@ -2722,8 +3969,8 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
     };
 
     /* Scan archived programs first (oldest → newest), then the live program */
-    (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.name, archive.settings?.activeProgram || "cbb_v1"));
-    scanSessions(allSessions, null, activeProgram);
+    (archives || []).forEach((archive) => scanSessions(archive.sessions || {}, archive.name, (w, d) => resolveArchiveEntries(archive, w, d, programRegistry)));
+    scanSessions(allSessions, null, (w, d) => getEntriesForProgram(activeProgram, w, d, programRegistry));
 
     Object.values(map).forEach((s) => s.history.sort((a, b) => {
       /* Sort by calendar date when available, otherwise by week/day */
@@ -2731,7 +3978,7 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
       return a.week - b.week || a.day - b.day;
     }));
     return map;
-  }, [allSessions, archives, activeProgram, knownExercises, startDate, currentProgramBestWeightLb]);
+  }, [allSessions, archives, activeProgram, programRegistry, knownExercises, startDate, currentProgramBestWeightLb]);
 
   const visibleExercises = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -2853,7 +4100,7 @@ function ExercisesView({ initialSearch, onConsumeInitialSearch, allSessions, arc
                 {isOpen && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {group.items.map(({ exercise, lift }) => (
-                      <ExerciseCard key={exercise} exercise={exercise} lift={lift} stats={statsByExercise[exercise]} unit={unit} loadingData={loadingData} allTimeBestLb={allTimeBestWeightLb[exercise]} />
+                      <ExerciseCard key={exercise} exercise={exercise} lift={lift} stats={statsByExercise[exercise]} unit={unit} loadingData={loadingData} allTimeBestLb={allTimeBestWeightLb[exercise]} customDescriptions={customDescriptions} />
                     ))}
                   </div>
                 )}
@@ -3015,8 +4262,8 @@ function PRSection({ prData, unit, archives }) {
 }
 
 /* ============================= INSIGHTS (E1RM CHART + HEATMAP) ============================= */
-function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", loadingData }) {
-  const prog = getProgramMeta(activeProgram);
+function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", programRegistry, loadingData }) {
+  const prog = getProgramMeta(activeProgram, programRegistry);
   const weeksList = useMemo(() => Array.from({ length: prog.weeksCount }, (_, i) => i + 1), [prog.weeksCount]);
 
   const chartData = useMemo(() => {
@@ -3114,7 +4361,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
 
     /* All-time history: one chronological data point per unique date×lift,
        collapsing all sets on the same calendar date to the best of that day. */
-    const buildHistory = (sessionsMap, labelPrefix, programId) => {
+    const buildHistory = (sessionsMap, labelPrefix, getBaseEntries) => {
       const byDate = {}; // date -> { squat_e1rm, squat_weight, ... }
       for (const key of Object.keys(sessionsMap || {})) {
         const [weekStr, dayStr] = key.split(":");
@@ -3123,7 +4370,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
         const session = sessionsMap[key];
         const dateKey = session.date || `${labelPrefix}W${week}D${day}`;
         if (!byDate[dateKey]) byDate[dateKey] = { date: dateKey };
-        const entries = resolveSessionEntries(getEntriesForProgram(programId, week, day), session);
+        const entries = resolveSessionEntries(getBaseEntries(week, day), session);
         entries.forEach((entry, idx) => {
           const log  = session.logs?.[idx];
           const lift = resolveLift(entry);
@@ -3149,10 +4396,10 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
     /* Merge archive history + live history into one sorted array */
     const allByDate = {};
     (archives || []).forEach((archive) => {
-      const archiveDates = buildHistory(archive.sessions || {}, archive.name.slice(0, 8), archive.settings?.activeProgram || "cbb_v1");
+      const archiveDates = buildHistory(archive.sessions || {}, archive.name.slice(0, 8), (w, d) => resolveArchiveEntries(archive, w, d, programRegistry));
       Object.assign(allByDate, archiveDates);
     });
-    const liveDates = buildHistory(sessions, "", activeProgram);
+    const liveDates = buildHistory(sessions, "", (w, d) => getEntriesForProgram(activeProgram, w, d, programRegistry));
     Object.assign(allByDate, liveDates);
     const allTimeSeries = Object.values(allByDate).sort((a, b) => (a.date < b.date ? -1 : 1));
 
@@ -3170,7 +4417,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
     });
 
     return { series: Object.values(perWeek), best, allTimeSeries, allTimeBest };
-  }, [sessions, archives, unit, prog, weeksList, activeProgram]);
+  }, [sessions, archives, unit, prog, weeksList, activeProgram, programRegistry]);
 
   const heatmapCells = useMemo(() => {
     const cells = [];
@@ -3302,7 +4549,7 @@ function InsightsView({ unit, sessions, archives, activeProgram = "cbb_v1", load
 }
 
 /* ============================= EXERCISE HISTORY DRILL-DOWN ============================= */
-function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", unit, onClose }) {
+function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", programRegistry, unit, onClose }) {
   const rows = useMemo(() => {
     const out = [];
     for (const key of Object.keys(sessions)) {
@@ -3310,7 +4557,7 @@ function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", un
       const week = Number(weekStr);
       const day = Number(dayStr);
       const session = sessions[key];
-      const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day), session);
+      const entries = resolveSessionEntries(getEntriesForProgram(activeProgram, week, day, programRegistry), session);
       entries.forEach((entry, idx) => {
         if (entry.exercise !== exercise) return;
         const log = session.logs?.[idx];
@@ -3322,7 +4569,7 @@ function ExerciseHistoryModal({ exercise, sessions, activeProgram = "cbb_v1", un
     }
     out.sort((a, b) => a.week - b.week || a.day - b.day);
     return out;
-  }, [exercise, sessions, activeProgram]);
+  }, [exercise, sessions, activeProgram, programRegistry]);
 
   const lift = rows.length ? resolveLift(rows[0].entry) : null;
   let bestWeight = 0;
@@ -3611,19 +4858,24 @@ export default function CalgaryBarbellApp() {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyExercise, setHistoryExercise] = useState(null); // exercise name for drill-down modal
   const [swapIdx, setSwapIdx] = useState(null); // exercise index open in SwapExerciseModal
+  const [programEditorOpen, setProgramEditorOpen] = useState(false);
+  const [programOverrides, setProgramOverrides] = useState({});
+  const [customPrograms, setCustomPrograms] = useState({});
+  const [customDescriptions, setCustomDescriptions] = useState({});
   const [pendingExerciseSearch, setPendingExerciseSearch] = useState(""); // seeds the Exercises tab search box when linked from the Log tab
   const didInitialJump = useRef(false);
 
-  const prog = getProgramMeta(activeProgram);
-  const programSequence = PROGRAM_SEQUENCES[prog.id] || PROGRAM_SEQUENCES.cbb_v1;
-  const nextWorkout = useMemo(() => computeNextWorkout(allSessions, activeProgram), [allSessions, activeProgram]);
-  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
+  const programRegistry = useMemo(() => buildProgramRegistry(programOverrides, customPrograms), [programOverrides, customPrograms]);
+  const prog = getProgramMeta(activeProgram, programRegistry);
+  const programSequence = useMemo(() => buildProgramSequence(prog.id, programRegistry), [prog.id, programRegistry]);
+  const nextWorkout = useMemo(() => computeNextWorkout(allSessions, activeProgram, programRegistry), [allSessions, activeProgram, programRegistry]);
+  const knownExercises = useMemo(() => collectKnownExercises(allSessions, archives, activeProgram, programRegistry), [allSessions, archives, activeProgram, programRegistry]);
 
   /* All-time heaviest logged weight per exercise — scans live sessions AND all archives.
      Used to flag a set in the Log tab as an all-time PB the moment it ties or beats it. */
-  const exerciseBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram), [allSessions, archives, activeProgram]);
+  const exerciseBestWeightLb = useMemo(() => computeAllTimeBestWeights(allSessions, archives, activeProgram, programRegistry), [allSessions, archives, activeProgram, programRegistry]);
   /* Current-program heaviest — live sessions only. Used for the current-program gold medal. */
-  const exerciseCurrentProgramBestLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram), [allSessions, activeProgram]);
+  const exerciseCurrentProgramBestLb = useMemo(() => computeCurrentProgramBestWeights(allSessions, activeProgram, programRegistry), [allSessions, activeProgram, programRegistry]);
 
   const isTaper = prog.hasTaper && phase === "Taper Week";
   const absWeek = isTaper ? 16 : Number(week);
@@ -3635,11 +4887,18 @@ export default function CalgaryBarbellApp() {
   /* ---- load settings & session history together so initial jump knows activeProgram ---- */
   useEffect(() => {
     (async () => {
-      const [saved, map, savedArchives] = await Promise.all([
+      const [saved, map, savedArchives, savedOverrides, savedCustom, savedDescriptions] = await Promise.all([
         storageGet("settings", null),
         loadAllSessions(),
         loadArchives(),
+        storageGet("program_overrides", {}),
+        storageGet("custom_programs", {}),
+        storageGet("custom_descriptions", {}),
       ]);
+      const initRegistry = buildProgramRegistry(savedOverrides || {}, savedCustom || {});
+      setProgramOverrides(savedOverrides || {});
+      setCustomPrograms(savedCustom || {});
+      setCustomDescriptions(savedDescriptions || {});
       let loadedProgram = "cbb_v1";
       if (saved) {
         if (saved.maxesLb) setMaxesLb(saved.maxesLb);
@@ -3649,7 +4908,7 @@ export default function CalgaryBarbellApp() {
         if (saved.barType) setBarType(saved.barType);
         if (saved.startDate) setStartDate(saved.startDate);
         if (saved.theme) setTheme(saved.theme);
-        if (saved.activeProgram && PROGRAMS[saved.activeProgram]) {
+        if (saved.activeProgram && initRegistry[saved.activeProgram]) {
           loadedProgram = saved.activeProgram;
           setActiveProgram(loadedProgram);
         }
@@ -3666,8 +4925,8 @@ export default function CalgaryBarbellApp() {
       setLoadingHistory(false);
       if (!didInitialJump.current) {
         didInitialJump.current = true;
-        const loadedProg = getProgramMeta(loadedProgram);
-        const next = computeNextWorkout(map, loadedProgram);
+        const loadedProg = getProgramMeta(loadedProgram, initRegistry);
+        const next = computeNextWorkout(map, loadedProgram, initRegistry);
         if (next) {
           const targetPhase = loadedProg.weekToPhase(next.week);
           if (targetPhase) {
@@ -3873,6 +5132,7 @@ export default function CalgaryBarbellApp() {
       name: trimmed,
       archivedAt: now.slice(0, 10),
       settings: { maxesLb, unit, barType, roundToLb, roundToKg, startDate, activeProgram },
+      programSnapshot: exportProgramSnapshot(prog),
       sessions: { ...allSessions },
     };
 
@@ -3894,16 +5154,17 @@ export default function CalgaryBarbellApp() {
   }, [allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, activeProgram, prog]);
 
   /* ---- Switch Active Program ---- */
-  const handleSwitchProgram = useCallback(async (newProgram) => {
-    if (newProgram === activeProgram || !PROGRAMS[newProgram]) return;
-    const nextProg = getProgramMeta(newProgram);
+  const handleSwitchProgram = useCallback(async (newProgram, registryOverride = null, skipConfirm = false) => {
+    const reg = registryOverride || programRegistry;
+    if (newProgram === activeProgram || !reg[newProgram]) return;
+    const nextProg = getProgramMeta(newProgram, reg);
     const hasLoggedSessions = Object.values(allSessions).some(
       (s) => s && (Object.keys(s.completion || {}).length > 0 || Object.keys(s.logs || {}).length > 0 || s.manuallyCompleted)
     );
     const msg = hasLoggedSessions
       ? `Switch to ${nextProg.eyebrow} (${nextProg.title})?\n\nYour current sessions will be archived and you will start fresh on the new program.`
       : `Switch to ${nextProg.eyebrow} (${nextProg.title})?\n\nTraining maxes will be set to the program defaults (editable in Settings).`;
-    if (!window.confirm(msg)) return;
+    if (!skipConfirm && !window.confirm(msg)) return;
 
     if (hasLoggedSessions) {
       const now = new Date().toISOString();
@@ -3912,6 +5173,7 @@ export default function CalgaryBarbellApp() {
         name: `${prog.archiveDefault} — ${now.slice(0, 10)}`,
         archivedAt: now.slice(0, 10),
         settings: { maxesLb, unit, barType, roundToLb, roundToKg, startDate, activeProgram },
+        programSnapshot: exportProgramSnapshot(prog),
         sessions: { ...allSessions },
       });
     }
@@ -3934,7 +5196,77 @@ export default function CalgaryBarbellApp() {
     });
 
     window.location.reload();
-  }, [activeProgram, allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, prog]);
+  }, [activeProgram, programRegistry, allSessions, maxesLb, unit, barType, roundToLb, roundToKg, startDate, theme, prog]);
+
+  /* ---- Program Editor Handlers ---- */
+  const handleSaveEditedProgram = useCallback(async (cleanDef, remappedSessions, activateAfter = false) => {
+    let nextOverrides = programOverrides;
+    let nextCustom = customPrograms;
+    if (cleanDef.isBuiltin) {
+      nextOverrides = { ...programOverrides, [cleanDef.id]: cleanDef };
+      setProgramOverrides(nextOverrides);
+      await storageSet("program_overrides", nextOverrides);
+    } else {
+      nextCustom = { ...customPrograms, [cleanDef.id]: cleanDef };
+      setCustomPrograms(nextCustom);
+      await storageSet("custom_programs", nextCustom);
+    }
+
+    const remappedKeys = Object.keys(remappedSessions || {});
+    if (remappedKeys.length > 0) {
+      await Promise.all(remappedKeys.map((k) => storageSet(`session:${k}`, remappedSessions[k])));
+      setAllSessions((prev) => ({ ...prev, ...remappedSessions }));
+      const curKey = `${absWeek}:${absDay}`;
+      if (remappedSessions[curKey]) setSession(remappedSessions[curKey]);
+    }
+
+    if (cleanDef.id === activeProgram && !activateAfter) {
+      const clampedW = Math.min(absWeek, cleanDef.weeksCount);
+      const clampedD = Math.min(absDay, cleanDef.daysPerWeek);
+      if (clampedW !== absWeek) setWeek(String(clampedW));
+      if (clampedD !== absDay) setDay(String(clampedD));
+      const nextMeta = buildProgramMeta(cleanDef, cleanDef.isBuiltin);
+      const nextPhase = nextMeta.weekToPhase(clampedW);
+      if (nextPhase) setPhase(nextPhase);
+    }
+
+    if (activateAfter && cleanDef.id !== activeProgram) {
+      const nextReg = buildProgramRegistry(nextOverrides, nextCustom);
+      await handleSwitchProgram(cleanDef.id, nextReg, false);
+    }
+  }, [programOverrides, customPrograms, absWeek, absDay, activeProgram, handleSwitchProgram]);
+
+  const handleResetBuiltinProgram = useCallback(async (id) => {
+    const nextOverrides = { ...programOverrides };
+    delete nextOverrides[id];
+    setProgramOverrides(nextOverrides);
+    await storageSet("program_overrides", nextOverrides);
+  }, [programOverrides]);
+
+  const handleCreateCustomProgram = useCallback(async (newDef) => {
+    const nextCustom = { ...customPrograms, [newDef.id]: newDef };
+    setCustomPrograms(nextCustom);
+    await storageSet("custom_programs", nextCustom);
+  }, [customPrograms]);
+
+  const handleDeleteCustomProgram = useCallback(async (id) => {
+    const nextCustom = { ...customPrograms };
+    delete nextCustom[id];
+    setCustomPrograms(nextCustom);
+    await storageSet("custom_programs", nextCustom);
+    if (id === activeProgram) {
+      const nextReg = buildProgramRegistry(programOverrides, nextCustom);
+      await handleSwitchProgram("cbb_v1", nextReg, true);
+    }
+  }, [customPrograms, activeProgram, programOverrides, handleSwitchProgram]);
+
+  const handleSaveCustomDescription = useCallback(async (exName, desc) => {
+    const next = { ...customDescriptions };
+    if (desc) next[exName] = desc;
+    else delete next[exName];
+    setCustomDescriptions(next);
+    await storageSet("custom_descriptions", next);
+  }, [customDescriptions]);
 
   /* Swipe left/right anywhere in the tab content area switches between the
      5 main tabs, in NAV_TABS order. The content follows the finger in real
@@ -3946,7 +5278,7 @@ export default function CalgaryBarbellApp() {
      to be more vertical than horizontal. */
   const touchStartRef = useRef(null);
   const contentRef = useRef(null);
-  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete || !!amrapModal || swapIdx != null;
+  const swipeBlocked = settingsOpen || !!historyExercise || showWorkoutComplete || !!amrapModal || swapIdx != null || programEditorOpen;
   const [dragX, setDragX] = useState(0);
   const [dragAnimating, setDragAnimating] = useState(false);
 
@@ -4079,12 +5411,20 @@ export default function CalgaryBarbellApp() {
   const exportBackup = async () => {
     const savedSettings = await storageGet("settings", null);
     const sessions = await loadAllSessions();
+    const savedArchives = await loadArchives();
+    const savedOverrides = await storageGet("program_overrides", {});
+    const savedCustom = await storageGet("custom_programs", {});
+    const savedDescriptions = await storageGet("custom_descriptions", {});
     const payload = {
       app: "calgary-barbell-16-week",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       settings: savedSettings,
       sessions,
+      archives: savedArchives,
+      programOverrides: savedOverrides,
+      customPrograms: savedCustom,
+      customDescriptions: savedDescriptions,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -4118,6 +5458,10 @@ export default function CalgaryBarbellApp() {
         await storageSet(`session:${key}`, data.sessions[key]);
       }
     }
+    if (Array.isArray(data.archives)) await storageSet("archives", data.archives);
+    if (data.programOverrides && typeof data.programOverrides === "object") await storageSet("program_overrides", data.programOverrides);
+    if (data.customPrograms && typeof data.customPrograms === "object") await storageSet("custom_programs", data.customPrograms);
+    if (data.customDescriptions && typeof data.customDescriptions === "object") await storageSet("custom_descriptions", data.customDescriptions);
     window.alert("Backup imported. The app will now reload.");
     window.location.reload();
   };
@@ -4284,7 +5628,9 @@ export default function CalgaryBarbellApp() {
               startDate={startDate}
               theme={theme}
               activeProgram={activeProgram}
+              programRegistry={programRegistry}
               onSwitchProgram={handleSwitchProgram}
+              onOpenProgramEditor={() => setProgramEditorOpen(true)}
               onChange={(patch) => {
                 if ("maxesLb" in patch) setMaxesLb(patch.maxesLb);
                 if ("roundToLb" in patch) setRoundToLb(patch.roundToLb);
@@ -4537,6 +5883,7 @@ export default function CalgaryBarbellApp() {
         <WeekOverview
           week={absWeek}
           activeProgram={activeProgram}
+          programRegistry={programRegistry}
           allSessions={allSessions}
           nextWorkout={nextWorkout}
           maxesLb={maxesLb}
@@ -4557,6 +5904,8 @@ export default function CalgaryBarbellApp() {
           allSessions={allSessions}
           archives={archives}
           activeProgram={activeProgram}
+          programRegistry={programRegistry}
+          customDescriptions={customDescriptions}
           startDate={startDate}
           unit={unit}
           loadingData={loadingHistory}
@@ -4571,7 +5920,7 @@ export default function CalgaryBarbellApp() {
 
       {mode === "insights" && (
         <div className="cb-scroll-pane" style={{ flex: 1, minHeight: 0, paddingTop: 16, paddingBottom: 24 }}>
-          <InsightsView unit={unit} sessions={allSessions} archives={archives} activeProgram={activeProgram} loadingData={loadingHistory} />
+          <InsightsView unit={unit} sessions={allSessions} archives={archives} activeProgram={activeProgram} programRegistry={programRegistry} loadingData={loadingHistory} />
         </div>
       )}
       </div>
@@ -4623,11 +5972,28 @@ export default function CalgaryBarbellApp() {
         />
       )}
 
+      {programEditorOpen && (
+        <ProgramEditorModal
+          programRegistry={programRegistry}
+          activeProgram={activeProgram}
+          allSessions={allSessions}
+          knownExercises={knownExercises}
+          customDescriptions={customDescriptions}
+          onSaveProgram={handleSaveEditedProgram}
+          onResetBuiltin={handleResetBuiltinProgram}
+          onCreateCustomProgram={handleCreateCustomProgram}
+          onDeleteCustomProgram={handleDeleteCustomProgram}
+          onSaveDescription={handleSaveCustomDescription}
+          onClose={() => setProgramEditorOpen(false)}
+        />
+      )}
+
       {historyExercise && (
         <ExerciseHistoryModal
           exercise={historyExercise}
           sessions={allSessions}
           activeProgram={activeProgram}
+          programRegistry={programRegistry}
           unit={unit}
           onClose={() => setHistoryExercise(null)}
         />
